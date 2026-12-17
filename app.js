@@ -295,15 +295,16 @@ function vHoy(){
   const goalsCard = `<div class="card"><h2>Tus objetivos diarios</h2>${goalsHtml||`<div class="mut">Aún no tienes objetivos. Son una referencia para ti, no una obligación.</div><button class="btn small ghost" data-act="settings" style="margin-top:8px">Poner objetivos</button>`}</div>`;
   return `<div class="hello"><h2 class="serif">${greet}</h2><p>${sumLine}</p></div>
   <div class="rings">${ringI}${ringA}</div>
+  <div class="ringsug"><button data-act="sgOpen">${ic('sparkles',20)}<span>¿Qué me sugieres comer hoy?</span></button><button data-act="coachOpen">${ic('activity',20)}<span>Necesito un empujón</span></button></div>
   <p class="note ringnote">Toca un círculo para añadir comida o ejercicio. El ejercicio no se resta de la comida: son dos objetivos distintos.</p>
   ${quick}
   ${habitosCard()}
   ${capCard()}
   ${stepsCard()}
   <div class="cols"><div class="col">
-  <div class="card"><h2>${ic('utensils',16)} Lo que has comido hoy</h2>${foodList||'<div class="empty">Todavía no has añadido comidas hoy. Toca el círculo de comida.</div>'}${sgButton()}</div>
+  <div class="card"><h2>${ic('utensils',16)} Lo que has comido hoy</h2>${foodList||'<div class="empty">Todavía no has añadido comidas hoy. Toca el círculo de comida.</div>'}</div>
   <div class="card acard"><h2>${ic('activity',16)} Tu actividad de hoy</h2>${actList||'<div class="empty">Todavía no has apuntado ejercicio hoy.</div>'}
-    ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}${coachBtn()}</div>
+    ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}</div>
   </div><div class="col">
   ${goalsCard}
   ${details}
@@ -1091,7 +1092,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='12.2.0';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.2.2';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';

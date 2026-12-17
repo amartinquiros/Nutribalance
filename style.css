@@ -478,3 +478,10 @@ nav button{padding:8px 2px 6px;min-width:0}
 .sge{font-size:30px;flex:none;width:40px;text-align:center}
 .sgt{flex:1;min-width:0}.sgt b{display:block;font-size:17px}.sgt small{display:block;font-size:16px;color:#4a5750}
 .sgi .btn{flex:none}
+
+/* v12.2.2: sugerencias y empujón bajo los discos, mismo color, mitad cada uno */
+.ringsug{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.ringsug button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;min-width:0;padding:10px 8px;border:0;border-radius:20px;color:var(--ivory);font:inherit;cursor:pointer;background:radial-gradient(120% 90% at 85% 0,#2f6a55 0,transparent 55%),linear-gradient(155deg,var(--forest) 0,#102b23 100%);box-shadow:0 10px 24px -14px rgba(16,43,35,.6)}
+.ringsug button:active{transform:scale(.97)}
+.ringsug .ic{width:26px;height:26px;color:#fff}
+.ringsug span{font-size:16px;font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere;min-width:0}
