@@ -6,7 +6,8 @@ const SLOTS = [
   {id:'ent', n:'Tentempié',    c:'#A8B9A5'},
   {id:'com', n:'Almuerzo',     c:'#2F5D4C'},
   {id:'mer', n:'Merienda',     c:'#5E86A8'},
-  {id:'cen', n:'Cena',         c:'#8A7BA0'}
+  {id:'cen', n:'Cena',         c:'#8A7BA0'},
+  {id:'beb', n:'Bebidas',      c:'#4F9AA0'}
 ];
 const CATS = {
   aceite:['Aceite y grasas','#9aa7a2'],
@@ -610,13 +611,13 @@ function closeSheet(){const s=$('#sheet'); s.classList.remove('on'); s.innerHTML
 
 let AD;
 function findItem(id){return S.dishes.concat(MEASURES).find(x=>x.id===id);}
-const SLOT_IC={des:'coffee',ent:'apple',com:'utensils',mer:'cookie',cen:'moon'};
+const SLOT_IC={des:'coffee',ent:'apple',com:'utensils',mer:'cookie',cen:'moon',beb:'glass-water'};
 /* paso 1 del registro: elegir la comida (5 botones grandes) */
 function openSlotPicker(){
   setSheet(`<h2>¿Qué comida quieres añadir?</h2><div class="bigbtns">${SLOTS.map(s=>`<button class="bigbtn" data-act="pickSlot" data-v="${s.id}"><span class="bi">${ic(SLOT_IC[s.id],28)}</span><b>${s.n}</b>${ic('chevron-right',22,'go')}</button>`).join('')}</div>
     <div class="row"><button class="btn ghost" data-act="closeSheet">Cancelar</button></div>`);
 }
-function openAdd(slot){AD={tab:'dishes', sel:null, mult:1, slot:slot||autoSlot(), q:'', t:'', fixed:!!slot}; FA.slot=AD.slot; FA.fixed=!!slot; FA.sel=null; FA.q=''; FA.cat=''; renderAdd();}
+function openAdd(slot){AD={tab:slot==='beb'?'food':'dishes', sel:null, mult:1, slot:slot||autoSlot(), q:'', t:'', fixed:!!slot}; FA.slot=AD.slot; FA.fixed=!!slot; FA.sel=null; FA.q=''; FA.cat=''; FA.bg='all'; renderAdd();}
 function qtxt(p,f){return (p.man||!(p.q>0)) ? '' : ' · '+rr(p.q*f)+' '+(p.u||'g');}
 const MULT_L={0.5:'Medio plato',1:'1 plato',1.5:'1 plato y medio',2:'2 platos'};
 const slotBack = () => AD.fixed ? `<button class="bk" data-act="backSlot">${ic('chevron-left',20)} Cambiar comida</button>` : '';
@@ -1092,7 +1093,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='12.3.0';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.4.0';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';

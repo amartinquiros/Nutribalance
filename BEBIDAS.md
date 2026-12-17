@@ -8,3 +8,6 @@
 - Valores medios de registros genéricos (EE. UU.): graduación y azúcar varían por marca. Sidra, cerveza fuerte y bebida isotónica proceden de registros de marca/genéricos de EE. UU.
 - Hábitos: refrescos, zumos, bebida de coco y leche con chocolate → «Bebidas azucaradas»; tónica, ginger ale, refrescos de lima-limón y naranja e isotónica → además «ultraprocesado (estimación)»; agua, infusiones, café, alcohol y bebidas vegetales sin azúcar → «Otros». El motor no valora el alcohol.
 - No incluidas por no existir registro verificable en SR Legacy: cava/champán, vermut, sangría, tinto de verano, gin-tonic, mojito, horchata de chufa. Se pueden registrar sumando componentes (p. ej. ginebra + tónica).
+
+## Sección «Bebidas» (v12.4.0)
+«Añadir comida» ofrece ahora una sexta sección, **Bebidas**, justo después de Cena. Muestra solo bebidas (agua e infusiones, café y té, leche y bebidas vegetales, zumos y refrescos, alcohol), con buscador y filtros, sin pestañas de platos. Los registros se guardan en la franja «Bebidas» y aparecen así en Inicio. Café, leche y zumo siguen disponibles en Desayuno y en el resto de franjas. Las sugerencias de comida no proponen bebidas.

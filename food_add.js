@@ -1,7 +1,22 @@
 'use strict';
 /* Medida — apuntar un alimento suelto (por gramos, ml, medida casera o ración de HC) sin crear un plato. */
 let FA = {q:'', sel:null, u:'g', qty:'', slot:null, cat:''};
+const faBeb = () => FA.slot==='beb' && typeof AD!=='undefined' && AD && AD.fixed;
+const BEB_G = [['all','Todas'],['agua','Agua e infusiones'],['cafe','Café y té'],['leche','Leche y bebidas vegetales'],['zumo','Zumos y refrescos'],['alc','Alcohol']];
+function bebGroup(x){
+  const id=x.id;
+  if(x.alc>0||/^a_/.test(id)||id==='b_cerv0'||id==='vino'||id==='cerv'||id==='dest') return 'alc';
+  if('b_agua b_aguam b_infu b_manz'.split(' ').includes(id)) return 'agua';
+  if('cafe b_cafd b_espr b_teneg b_teverd'.split(' ').includes(id)) return 'cafe';
+  if('leche lechs lechd b_lchoc b_kefir b_soja b_alm b_arroz b_coco v_veg v_bat'.split(' ').includes(id)) return 'leche';
+  return 'zumo';
+}
+function bebList(){
+  const q=norm(FA.q).trim(), g=FA.bg||'all';
+  return Object.values(ING).filter(x=>x.c==='beb'&&(g==='all'||bebGroup(x)===g)&&(q.length<1||norm(x.n).includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+}
 function foodList(){
+  if(faBeb()) return bebList();
   const q=norm(FA.q).trim();
   if(q.length<2){ if(FA.cat==='bol') return Object.values(ING).filter(x=>x.grp==='bol').sort((a,b)=>a.n.localeCompare(b.n,'es')); if(FA.cat==='mis') return S.cust.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')); return []; }
   return Object.values(ING).concat(S.cust).filter(x=>norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,25);
@@ -24,6 +39,14 @@ function faBackBtn(){ return (typeof AD!=='undefined'&&AD&&AD.fixed) ? `<button 
 function renderFoodAdd(){
   const sn=slotOf(FA.slot||autoSlot()).n, fx=(typeof AD!=='undefined'&&AD&&AD.fixed);
   const tabs=`<div class="tabs"><button data-act="addtab" data-v="dishes">Platos</button><button class="on" data-act="addtab" data-v="food">Buscar alimento</button><button data-act="addtab" data-v="meas">Medidas</button></div>`;
+  if(!FA.sel && faBeb()){
+    const g=FA.bg||'all';
+    setSheet(`${faBackBtn()}<h2>Bebidas: ¿qué has tomado?</h2>
+      <input id="fq" class="search" type="search" placeholder="Busca: café, leche, vino, agua…" value="${esc(FA.q)}" autocomplete="off" aria-label="Buscar bebida">
+      <div class="pills sm" role="group" aria-label="Tipo de bebida">${BEB_G.map(([k,n])=>`<button class="${g===k?'on':''}" data-act="fabg" data-v="${k}" aria-pressed="${g===k}">${n}</button>`).join('')}</div>
+      <div id="flist">${faListHtml(foodList())}</div>`);
+    return;
+  }
   if(!FA.sel){
     const L=foodList();
     setSheet(`${faBackBtn()}<h2>${fx?esc(sn)+': ¿qué has tomado?':'¿Qué has comido?'}</h2>${tabs}
@@ -53,12 +76,12 @@ function renderFoodAdd(){
   }
 }
 function faDishMatches(){
-  const q=norm(FA.q).trim(); if(q.length<2||FA.cat) return [];
+  const q=norm(FA.q).trim(); if(q.length<2||FA.cat||faBeb()) return [];
   const toks=q.split(/\s+/);
   return (S.dishes||[]).filter(d=>{const n=norm(d.name); return toks.every(t=>n.includes(t));}).slice(0,6);
 }
 function faListHtml(L){
-  if(FA.q.trim().length<2&&!FA.cat) return '<div class="empty">Escribe el nombre de lo que has tomado.</div>';
+  if(FA.q.trim().length<2&&!FA.cat&&!faBeb()) return '<div class="empty">Escribe el nombre de lo que has tomado.</div>';
   const D=faDishMatches();
   if(!L.length&&!D.length) return '<div class="empty">No encuentro nada con ese nombre. Prueba con otra palabra.</div>';
   const dh=D.length?`<p class="q" style="margin:10px 0 6px">Platos con ese nombre</p>`+D.map(d=>`<button class="dish wide" data-act="pickDish" data-id="${d.id}"><b>${esc(d.name)}</b><span>${fmt(dK(d))} calorías</span></button>`).join(''):'';
@@ -68,6 +91,7 @@ function faListHtml(L){
 function foodAct(a,ds){
   switch(a){
     case 'faPick': { const ing=ING[ds.id]||S.cust.find(x=>x.id===ds.id); if(!ing) break; FA.sel=ing; const hu=(ing.u&&ing.u[0])?ing.u[0][0]:null; FA.u=hu||(ing.liq?'ml':'g'); FA.qty=hu?'1':''; if(!FA.slot) FA.slot=autoSlot(); renderFoodAdd(); focusSel('[data-fa=qty]'); break; }
+    case 'fabg': FA.bg=ds.v; renderFoodAdd(); break;
     case 'facat': FA.cat=(FA.cat===ds.v?'':ds.v); FA.q=''; renderFoodAdd(); break;
     case 'faBack': FA.sel=null; renderFoodAdd(); break;
     case 'faslot': FA.slot=ds.v; renderFoodAdd(); break;
