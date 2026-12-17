@@ -109,6 +109,7 @@ function hbRange(win,ref){
 }
 function hbPrev(rg){ const n=rg.days.length, st=new Date(rg.from+'T12:00:00'), days=[]; for(let i=n;i>=1;i--) days.push(ymd(addDays(st,-i))); return {from:days[0],to:days[n-1],days}; }
 /* mínimo de días con registro útil (≥2 comidas) para valorar: regla propia, documentada */
+function hbMinEx(n){ return n<=7?2:n<=30?4:n<=90?8:Math.max(4,Math.ceil(n/10)); }
 function hbMin(n){ return n<=7?4:n<=30?10:n<=90?25:Math.max(10,Math.ceil(n/4)); }
 const hbRound = (v,d) => { const m=Math.pow(10,d||0); return Math.round(v*m)/m; };
 const hbNum = (v,d) => (hbRound(v,d||0)).toLocaleString('es-ES',{maximumFractionDigits:d||0});
@@ -139,7 +140,7 @@ function hbDay(d){
 
 /* ---------- 4) evaluación de un periodo ---------- */
 function hbEval(rg){
-  const n=rg.days.length, today=ymd(), info=rg.days.filter(d=>d<=today).map(hbDay), N=info.length;
+  const n=rg.days.length, today=ymd(), first=hbFirstDate(), info=rg.days.filter(d=>d<=today&&(!first||d>=first)).map(hbDay), N=info.length;   // los días anteriores al primer registro no cuentan como «sin actividad»
   const min=hbMin(n), useful=info.filter(x=>x.useful), U=useful.length;
   const foodOK = U>=min;
   const kc=sum(info.map(x=>x.kc)), kunk=sum(info.map(x=>x.kunk));
@@ -160,10 +161,12 @@ function hbEval(rg){
   const age=hbP().age||'', ref = (age==='70-79'||age==='80+') ? {v:1.0,id:'espen',t:'≥ 1,0 g por kg y día (ESPEN, personas mayores)'} : {v:0.83,id:'efsa_prot',t:'0,83 g por kg y día (EFSA, adultos)'};
   const prot={ok:P>=min, P, min, mean:pm, kg, perKg:kg>0&&P?pm/kg:null, ref, slots, share:sp>0?Object.keys(slots).reduce((a,s)=>{a[s]=slots[s]/sp;return a;},{}):null, incompleteDays:U-P};
   /* actividad: ventana evaluable si hay ≥ min días con algún registro (comida, actividad o pasos) */
-  const anyD=info.filter(x=>x.any).length, usedAct=info.some(x=>x.acts.length||x.steps>0), actOK=anyD>=min&&usedAct;  // si nunca se ha apuntado actividad ni pasos, no se puede valorar (no apuntar ≠ no hacer)
+  /* Suficiencia SEPARADA: ejercicio estructurado (días con al menos una actividad que no sea «Vida diaria») y pasos (días con pasos).
+     Las comidas no cuentan. Los pasos no cuentan como ejercicio. No apuntar ≠ no hacer. */
+  const exDaysN=info.filter(x=>x.acts.some(q=>q.k.structured)).length, minEx=hbMinEx(n), actOK=exDaysN>=minEx, anyD=info.filter(x=>x.any).length;
   const wk = N? 7/N : 0;
   const stepsD=info.filter(x=>x.steps>0);
-  const act={ok:actOK, anyD, usedAct, min, minW:sum(info.map(x=>x.minS))*wk, modW:sum(info.map(x=>x.minMod))*wk, unkMinW:sum(info.map(x=>x.minUnk))*wk,
+  const act={ok:actOK, exDays:exDaysN, minEx, anyD, min, stepsOK:stepsD.length>=min, minW:sum(info.map(x=>x.minS))*wk, modW:sum(info.map(x=>x.minMod))*wk, unkMinW:sum(info.map(x=>x.minUnk))*wk,
     sessionsW:sum(info.map(x=>x.acts.filter(a=>a.k.structured).length))*wk, dailyW:sum(info.map(x=>x.daily))*wk,
     stepsDays:stepsD.length, stepsAvg:stepsD.length?sum(stepsD.map(x=>x.steps))/stepsD.length:0, stepsGoal:+S.set.pasos||0,
     kinds:Object.keys(info.reduce((a,x)=>{ x.acts.forEach(q=>{ if(q.k.structured&&q.n) a[q.n]=1; }); return a; },{})).length};
@@ -187,6 +190,7 @@ function hbKg(){
 /* ---------- 5) tendencias: siempre contra el periodo equivalente anterior, y solo si ambos tienen datos suficientes ---------- */
 function hbTrend(ev){
   const pv=hbEval(hbPrev(ev.rg)); const out=[];
+  if(pv.N<0.8*pv.n || ev.N<0.8*ev.n){ ['Días con comidas apuntadas','Días con fruta (de los apuntados)','Días con verdura (de los apuntados)','Proteína apuntada por día','Ejercicio apuntado por semana','Pasos (días con pasos)','Días de fuerza por semana'].forEach(l=>out.push({label:l,state:'nodata'})); return out; }   // ambos periodos deben estar casi enteros dentro del tiempo de uso de la app
   const cmp=(label,a,b,ok,unit,dec,refBetter)=>{
     if(!ok) { out.push({label,state:'nodata'}); return; }
     const rel = b>0 ? (a-b)/b : (a>0?1:0), diff=Math.abs(a-b);
@@ -195,9 +199,9 @@ function hbTrend(ev){
   cmp('Días con comidas apuntadas', ev.food.usefulShare*100, pv.food.usefulShare*100, ev.food.ok&&pv.food.ok, '%');
   cmp('Días con fruta (de los apuntados)', ev.food.fruD*100, pv.food.fruD*100, ev.food.ok&&pv.food.ok&&!ev.food.lowCls&&!pv.food.lowCls, '%');
   cmp('Días con verdura (de los apuntados)', ev.food.verD*100, pv.food.verD*100, ev.food.ok&&pv.food.ok&&!ev.food.lowCls&&!pv.food.lowCls, '%');
-  cmp('Proteína media por día', ev.prot.mean, pv.prot.mean, ev.prot.ok&&pv.prot.ok, 'g');
-  cmp('Ejercicio por semana', ev.act.minW, pv.act.minW, ev.act.ok&&pv.act.ok, 'min');
-  cmp('Pasos (días con pasos)', ev.act.stepsAvg, pv.act.stepsAvg, ev.act.stepsDays>=Math.min(4,ev.n)&&pv.act.stepsDays>=Math.min(4,pv.rg.days.length), 'pasos');
+  cmp('Proteína apuntada por día', ev.prot.mean, pv.prot.mean, ev.prot.ok&&pv.prot.ok, 'g');
+  cmp('Ejercicio apuntado por semana', ev.act.minW, pv.act.minW, ev.act.ok&&pv.act.ok, 'min');
+  cmp('Pasos (días con pasos)', ev.act.stepsAvg, pv.act.stepsAvg, ev.act.stepsOK&&pv.act.stepsOK, 'pasos');
   cmp('Días de fuerza por semana', ev.str.daysW, pv.str.daysW, ev.str.ok&&pv.str.ok, 'días', 1);
   return out;
 }
@@ -217,9 +221,10 @@ function hbRecs(ev){
     if(f.upD>=0.6) add('ult','Cuando puedas, cambia un producto envasado por una versión sencilla hecha en casa (una tostada en lugar de una galleta, por ejemplo).', `Productos que se estiman ultraprocesados en ${Math.round(f.upD*f.U)} de ${f.U} días (estimación por tipo de producto).`, 'aesan');
   }
   const p=ev.prot;
-  if(p.ok && p.perKg!=null && p.perKg < p.ref.v*0.85) add('prot','Prueba a incluir una fuente de proteína en cada comida: huevo, pescado, legumbres, lácteos o carne.', `Media apuntada: ${hbNum(p.perKg,2)} g por kg y día en ${p.P} días con proteína completa (referencia: ${p.ref.t}).`, p.ref.id);
+  if(p.ok && p.perKg!=null && p.perKg < p.ref.v*0.85) add('prot','Prueba a incluir una fuente de proteína en cada comida: huevo, pescado, legumbres, lácteos o carne.', `Proteína apuntada: ${hbNum(p.perKg,2)} g por kg y día de media en ${p.P} días (referencia: ${p.ref.t}). Depende de lo que apuntes: si algún día no apuntas todo, la cifra queda por debajo de la real.`, p.ref.id);
   const a=ev.act;
-  if(a.ok && a.minW<75) add('act', walk?'Un paseo de 10 minutos después de una comida ya suma. Puedes empezar por ahí.':'Prueba a añadir 10 minutos de la actividad que más te guste, en un día que ya tengas libre.', `Ejercicio apuntado: ${hbNum(a.minW)} min por semana (referencia OMS: 150 min o más).`, 'oms_af');
+  if(a.ok && a.minW<75) add('act', walk?'Un paseo de 10 minutos después de una comida ya suma. Puedes empezar por ahí.':'Prueba a añadir 10 minutos de la actividad que más te guste, en un día que ya tengas libre.', `Ejercicio apuntado: ${hbNum(a.minW)} min por semana en ${a.exDays} días con ejercicio (referencia OMS: 150 min o más). Solo cuenta lo apuntado.`, 'oms_af');
+  if(a.stepsOK && a.stepsGoal>0 && a.stepsAvg < a.stepsGoal*0.5) add('steps','Puedes probar a sumar un pequeño paseo al día para acercarte a tu objetivo de pasos.', `Media de ${hbNum(a.stepsAvg)} pasos en los ${a.stepsDays} días con pasos apuntados; tu objetivo es ${hbNum(a.stepsGoal)}.`, null);
   if(ev.str.ok && ev.str.daysW<1) add('str','Prueba una sesión corta de fuerza esta semana: con gomas, pesas ligeras o levantándote de una silla varias veces.', `Días con ejercicio de fuerza apuntados: ${hbNum(ev.str.daysW,1)} por semana (referencia OMS: 2 días o más).`, 'oms_af');
   if((ev.age==='70-79'||ev.age==='80+') && ev.bal.ok && ev.bal.daysW<1) add('bal','Prueba unos ejercicios sencillos de equilibrio, por ejemplo mantenerte unos segundos sobre una pierna apoyándote en una silla o en la pared.', `Días con equilibrio apuntados: ${hbNum(ev.bal.daysW,1)} por semana (OMS: en mayores, actividad con equilibrio y fuerza 3 días o más).`, 'oms_af');
   return r.slice(0,3);
@@ -235,7 +240,7 @@ function hbGood(ev){
   if(ev.prot.ok&&ev.prot.perKg!=null&&ev.prot.perKg>=ev.prot.ref.v) g.push('Tu proteína apuntada llega a la referencia.');
   if(ev.act.ok&&ev.act.minW>=150) g.push('Tu ejercicio apuntado llega a 150 minutos por semana.');
   if(ev.str.ok&&ev.str.daysW>=2) g.push('Haces ejercicio de fuerza dos días a la semana o más.');
-  if(ev.act.stepsDays>=Math.min(4,ev.N)&&ev.act.stepsGoal>0&&ev.act.stepsAvg>=ev.act.stepsGoal) g.push('Tu media de pasos llega a tu objetivo.');
+  if(ev.act.stepsOK&&ev.act.stepsGoal>0&&ev.act.stepsAvg>=ev.act.stepsGoal) g.push('Tu media de pasos llega a tu objetivo.');
   if(ev.food.ok&&ev.food.usefulShare>=0.8) g.push('Apuntas tus comidas con mucha regularidad.');
   return g.slice(0,4);
 }
@@ -248,19 +253,16 @@ function hbReliability(ev){
 
 /* ---------- vista (misma función para Inicio y Evolución) ---------- */
 let MH = {w:'7', sub:'main'};
-function hbEnough(){ const e=hbEval(hbRange('7')); return e.food.ok || e.act.ok; }
 function habitosCard(){
-  const ev=hbEval(hbRange('7')), ok=ev.food.ok||ev.act.ok;
-  let body;
-  if(!ok){ body=`<p class="mhp">Empieza registrando tus comidas y actividad para conocer tus hábitos.</p>`; }
-  else{
-    const bits=[];
-    if(ev.food.ok) bits.push(`${ev.food.U} ${ev.food.U===1?'día':'días'} con comidas apuntadas`);
-    if(ev.act.ok) bits.push(`${hbNum(ev.act.minW)} min de ejercicio por semana`);
-    body=`<p class="mhp">Últimos 7 días: ${bits.join(' · ')}.</p>`;
-  }
-  return `<div class="card mhcard"><div class="mhh">${ic('sparkles',22)}<div><h2 class="mhT">Mis hábitos saludables</h2><p class="mhs">Descubre cómo vas y qué pequeños cambios pueden ayudarte a mejorar</p></div></div>
-    ${body}<button class="btn ghost big" data-act="mhOpen">Ver mis hábitos</button></div>`;
+  const ev=hbEval(hbRange('7')), f=ev.food, a=ev.act;
+  const exMin=sum(ev.info.map(x=>x.minS)), parts=[];
+  if(f.ok) parts.push(`comidas durante ${f.U} ${f.U===1?'día':'días'}`);
+  if(a.ok&&exMin>0) parts.push(`${hbNum(exMin)} minutos de ejercicio`);
+  const body = parts.length ? `Has registrado ${parts.join(' y ')}.` : 'Empieza registrando tus comidas y actividad para conocer tus hábitos.';
+  return `<section class="mhcard" aria-labelledby="mhT"><div class="mhh"><span class="mhico">${ic('sprout',26)}</span><div><h2 class="mhT" id="mhT">Mis hábitos saludables</h2><p class="mhs">Tu evolución, más allá de las calorías.</p></div></div>
+    <p class="mhd2">Descubre qué estás haciendo bien y qué pequeños cambios pueden ayudarte a cuidarte mejor.</p>
+    <p class="mhp">${body}</p>
+    <button class="mhgo" data-act="mhOpen"><span>Ver mis hábitos</span>${ic('chevron-right',22)}</button></section>`;
 }
 const hbPct = v => Math.round(v*100)+' %';
 function hbStatus(ok,good,txt){ return ok ? `<span class="mhst ${good?'g':''}">${txt}</span>` : `<span class="mhst n">Pocos datos</span>`; }
@@ -284,7 +286,7 @@ function hbView(){
       <li><span>Variedad</span><b>${f.varIds} alimentos distintos · ${f.varCats} grupos</b></li>
       <li><span>Bebidas azucaradas o zumo</span><b>${hbPct(f.bzaD)} de los días</b></li>
       <li><span>Productos ultraprocesados <i class="mut">(estimado)</i></span><b>${hbPct(f.upD)} de los días</b></li></ul>
-      <p class="mut">Se calcula solo sobre los ${f.U} días con comidas apuntadas. Un alimento sin apuntar no cuenta como «no lo he comido».${f.lowCls?` <b>Ojo:</b> ${Math.round(f.unkShare*100)} % de lo apuntado no se ha podido clasificar y queda fuera.`:''}</p>
+      <p class="mut">Se calcula solo sobre los ${f.U} días con comidas apuntadas. Un alimento sin apuntar no cuenta como «no lo he comido».</p><p class="mut"><b>Sin clasificar:</b> ${Math.round(f.unkShare*100)} % de lo apuntado (por calorías) no se ha podido clasificar y queda fuera de estas cifras${f.lowCls?'. Es una parte grande, así que no se hacen recomendaciones de alimentación':''}.</p>
       <p class="mut">No se puede valorar: azúcares añadidos, fibra ni grasa saturada (faltan datos en la mayoría de los alimentos).</p>`+
       hbDataRows(ev,x=>x.useful?`<b>${hbDow(x.d)}</b>: ${Object.keys(x.cats).map(c=>HB_CATS[c]).join(', ')||'—'}${x.unkNames.length?` <i class="mut">· sin clasificar: ${x.unkNames.map(esc).join(', ')}</i>`:''}`:null) : fi();
   /* B. proteína */
@@ -292,22 +294,24 @@ function hbView(){
   const wt=ev.body.w, ct=ev.body.c;
   const bodyTxt = ev.body.wOK ? `Peso: de ${wt[0].peso} kg (${dm(wt[0].d)}) a ${wt[wt.length-1].peso} kg (${dm(wt[wt.length-1].d)}), ${wt.length} medidas.` : (wt.length?`Peso: ${wt.length} ${wt.length===1?'medida':'medidas'} en este periodo; hacen falta al menos 2, con días de separación, para ver una evolución.`:'Sin medidas de peso en este periodo.');
   const cinTxt = ev.body.cOK ? `Cintura: de ${ct[0].cin} cm a ${ct[ct.length-1].cin} cm, ${ct.length} medidas.` : (ct.length?`Cintura: ${ct.length} ${ct.length===1?'medida':'medidas'}.`:'');
-  const B = p.ok ? `<ul class="mhl"><li><span>Proteína media apuntada</span><b>${hbNum(p.mean)} g al día</b></li>
+  const B = p.ok ? `<ul class="mhl"><li><span>Proteína apuntada (media)</span><b>${hbNum(p.mean)} g al día</b></li>
       ${p.perKg!=null?`<li><span>Por kilo de peso (${hbNum(p.kg,1)} kg)</span><b>${hbNum(p.perKg,2)} g/kg</b></li><li><span>Referencia</span><b>${p.ref.t}</b></li>`:'<li><span>Por kilo de peso</span><b>Falta tu peso</b></li>'}</ul>
       ${sl?`<p class="mut">Reparto entre comidas: ${sl}.</p>`:''}
-      <p class="mut">Solo cuentan los ${p.P} días cuyo registro de proteína está completo${p.incompleteDays>0?` (${p.incompleteDays} días tienen algún alimento sin dato de proteína)`:''}. Es una orientación, no un diagnóstico.</p>
+      <p class="mut"><b>Es proteína apuntada, no la ingesta real.</b> Depende de las comidas que apuntes: si un día no apuntas todo lo que comes, la cifra queda por debajo de lo real. Solo cuentan los ${p.P} días con al menos 2 comidas y proteína conocida en todos sus alimentos${p.incompleteDays>0?` (${p.incompleteDays} días tienen algún alimento sin dato de proteína)`:''}. Es una orientación, no un diagnóstico.</p>
       <p class="mut">${bodyTxt} ${cinTxt}</p>`+hbDataRows(ev,x=>x.useful&&x.protOK?`<b>${hbDow(x.d)}</b>: ${hbNum(x.prot)} g de proteína`:null)
     : `<p class="mut">Hay ${p.P} días con la proteína completa apuntada. Con ${p.min} o más se puede valorar.</p><p class="mut">${bodyTxt} ${cinTxt}</p>`;
   /* C. actividad */
-  const C = a.ok ? `<ul class="mhl"><li><span>Ejercicio apuntado</span><b>${hbNum(a.minW)} min por semana</b></li>
-      <li><span>Pasos (días con pasos)</span><b>${a.stepsDays?hbNum(a.stepsAvg)+' de media':'sin pasos apuntados'}</b></li>
+  const stepsBlock = a.stepsOK ? `<h3 class="sub">Pasos</h3><ul class="mhl"><li><span>Media de los ${a.stepsDays} días con pasos</span><b>${hbNum(a.stepsAvg)}</b></li>${a.stepsGoal>0?`<li><span>Tu objetivo</span><b>${hbNum(a.stepsGoal)}</b></li>`:''}</ul><p class="mut">Los pasos son un dato aparte: no se pasan a calorías, ni a minutos, ni se suman al ejercicio, y por sí solos no dicen si cumples las recomendaciones de ejercicio.</p>`
+    : `<h3 class="sub">Pasos</h3><p class="mut">Pocos datos de pasos (${a.stepsDays} días; con ${a.min} o más se puede valorar). Es un dato aparte del ejercicio.</p>`;
+  const C = (a.ok ? `<h3 class="sub">Ejercicio</h3><ul class="mhl"><li><span>Ejercicio apuntado</span><b>${hbNum(a.minW)} min por semana</b></li>
+      <li><span>Días con ejercicio apuntado</span><b>${a.exDays}</b></li>
       <li><span>Actividades distintas</span><b>${a.kinds}</b></li></ul>
-      <p class="mut">Los pasos son un dato aparte: no se pasan a calorías ni se suman al ejercicio. La actividad de casa (limpiar, jardín…) tampoco cuenta como ejercicio.${a.unkMinW>0?` ${hbNum(a.unkMinW)} min por semana son de actividades sin intensidad conocida.`:''}</p>`+
+      <p class="mut">Solo cuenta el ejercicio apuntado. La actividad de casa (limpiar, jardín…) no cuenta como ejercicio.${a.unkMinW>0?` ${hbNum(a.unkMinW)} min por semana son de actividades sin intensidad conocida.`:''}</p>`+
       hbDataRows(ev,x=>(x.acts.length||x.steps)?`<b>${hbDow(x.d)}</b>: ${x.acts.map(q=>esc(q.n)+' '+q.min+' min').join(', ')||'sin ejercicio'}${x.steps?` · ${hbNum(x.steps)} pasos`:''}`:null)
-    : (a.usedAct?`<p class="mut">Hay ${a.anyD} días con algún registro. Con ${a.min} o más se puede valorar.</p>`:`<p class="mut">En este periodo no has apuntado ejercicio ni pasos, así que no se puede valorar. Si haces ejercicio, apúntalo para verlo aquí.</p>`);
-  const D = a.ok ? `<ul class="mhl"><li><span>Días de fuerza apuntados</span><b>${hbNum(ev.str.daysW,1)} por semana</b></li></ul><p class="mut">Cuenta pesas, gomas, ejercicio con el propio peso, calistenia, circuito y entrenamiento funcional. Referencia OMS: 2 días o más.</p><button class="btn small ghost" data-act="qAct">Registrar ejercicio</button>` : `<p class="mut">Aún no hay datos suficientes.</p><button class="btn small ghost" data-act="qAct">Registrar ejercicio</button>`;
+    : `<p class="mut"><b>Pocos datos para valorar el ejercicio.</b> Hay ${a.exDays} ${a.exDays===1?'día':'días'} con ejercicio apuntado; con ${a.minEx} o más se puede valorar. Si haces ejercicio, apúntalo para verlo aquí. Que no esté apuntado no significa que no lo hagas.</p>`)+stepsBlock;
+  const D = a.ok ? `<ul class="mhl"><li><span>Días de fuerza apuntados</span><b>${hbNum(ev.str.daysW,1)} por semana</b></li></ul><p class="mut">Cuenta pesas, gomas, ejercicio con el propio peso, calistenia, circuito y entrenamiento funcional. Referencia OMS: 2 días o más.</p><button class="btn small ghost" data-act="qAct">Registrar ejercicio</button>` : `<p class="mut">Pocos datos para valorar. Hace falta tener ejercicio apuntado (${a.minEx} días o más en este periodo).</p><button class="btn small ghost" data-act="qAct">Registrar ejercicio</button>`;
   const elder = (ev.age==='70-79'||ev.age==='80+');
-  const E = a.ok ? `<ul class="mhl"><li><span>Días de equilibrio o movilidad</span><b>${hbNum(ev.bal.daysW,1)} por semana</b></li></ul><p class="mut">Cuenta yoga, pilates y ejercicios que hayas apuntado con «equilibrio», «tai chi» o «movilidad». Es un seguimiento opcional: no mide el riesgo de caídas.${elder?' La OMS aconseja a los mayores actividad con equilibrio y fuerza 3 días o más por semana.':''}</p>` : `<p class="mut">Aún no hay datos suficientes. Es un seguimiento opcional.</p>`;
+  const E = a.ok ? `<ul class="mhl"><li><span>Días de equilibrio o movilidad</span><b>${hbNum(ev.bal.daysW,1)} por semana</b></li></ul><p class="mut">Cuenta yoga, pilates y ejercicios que hayas apuntado con «equilibrio», «tai chi» o «movilidad». Es un seguimiento opcional: no mide el riesgo de caídas.${elder?' La OMS aconseja a los mayores actividad con equilibrio y fuerza 3 días o más por semana.':''}</p>` : `<p class="mut">Pocos datos para valorar. Es un seguimiento opcional.</p>`;
   const td=ymd(), hv=(S.hyd||{})[td]||0;
   const F = P.hyd ? `<div class="mhhy"><button class="btn ghost" data-act="mhHyd" data-v="-1" aria-label="Quitar un vaso">−</button><div><b>${hv}</b><small>vasos hoy</small></div><button class="btn" data-act="mhHyd" data-v="1" aria-label="Añadir un vaso">+</button></div>
       ${ev.hyd.days?`<p class="mut">Media en los ${ev.hyd.days} días con vasos apuntados: ${hbNum(ev.hyd.avg,1)} vasos.</p>`:''}
@@ -317,12 +321,12 @@ function hbView(){
   const dims=[
     hbDim('A','Alimentación: calidad y variedad','utensils', f.ok?hbStatus(true,f.verD>=0.7&&f.fruD>=0.7,'Con datos'):hbStatus(false), A, ['aesan','oms_dieta']),
     hbDim('B','Proteína','activity', p.ok?hbStatus(true,p.perKg!=null&&p.perKg>=p.ref.v,'Con datos'):hbStatus(false), B, ['efsa_prot','espen']),
-    hbDim('C','Actividad física','footprints', a.ok?hbStatus(true,a.minW>=150,'Con datos'):hbStatus(false), C, ['oms_af']),
+    hbDim('C','Actividad física','footprints', (a.ok||a.stepsOK)?hbStatus(true,a.ok&&a.minW>=150,'Con datos'):hbStatus(false), C, ['oms_af']),
     hbDim('D','Fuerza muscular','dumbbell', ev.str.ok?hbStatus(true,ev.str.daysW>=2,'Con datos'):hbStatus(false), D, ['oms_af']),
     hbDim('E','Equilibrio y movilidad','activity', `<span class="mhst n">Opcional</span>`, E, ['oms_af']),
     hbDim('F','Hidratación','waves', hs, F, ['espen','efsa_agua'])
   ].join('');
-  const recHtml = recs.length ? `<div class="card mhrec"><h2>Pequeños cambios para probar</h2>${recs.map(x=>`<div class="mhrc"><b>${x.text}</b><details class="mhdet"><summary>¿Por qué te lo sugiero?</summary><p class="mut">${x.why}</p><p class="mut">Es una recomendación general, no una pauta personal. Fuente: ${HB_REFS[x.ref].s}.</p></details></div>`).join('')}</div>`
+  const recHtml = recs.length ? `<div class="card mhrec"><h2>Pequeños cambios para probar</h2>${recs.map(x=>`<div class="mhrc"><b>${x.text}</b><details class="mhdet"><summary>¿Por qué te lo sugiero?</summary><p class="mut">${x.why}</p><p class="mut">${x.ref?`Es una recomendación general, no una pauta personal. Fuente: ${HB_REFS[x.ref].s}.`:'Se basa en tu propio objetivo de pasos, no en una recomendación externa.'}</p></details></div>`).join('')}</div>`
     : ((f.ok||a.ok)?`<div class="card"><h2>Pequeños cambios para probar</h2><p class="mut">Con lo que has apuntado no hay ningún cambio que destacar. Sigue apuntando para ir viendo tu evolución.</p></div>`:'');
   const goodHtml = good.length ? `<div class="card mhgood"><h2>Lo que estás haciendo bien</h2><ul>${good.map(g=>`<li>${g}</li>`).join('')}</ul></div>` : '';
   const trHtml = tr.length ? `<details class="card mhtr"><summary><h2 style="margin:0">Comparado con el periodo anterior</h2></summary>${win==='all'?'':tr.map(t=>t.state==='nodata'?`<div class="mhr"><span>${t.label}</span><b class="mut">Sin datos suficientes para comparar</b></div>`:`<div class="mhr"><span>${t.label}</span><b>${hbNum(t.b,t.dec)} → ${hbNum(t.a,t.dec)} ${t.unit} · ${t.word}</b></div>`).join('')}${win==='all'?'<p class="mut">Desde el inicio no hay periodo anterior con el que comparar.</p>':'<p class="mut">Se compara solo con el periodo anterior de la misma duración y solo si ambos tienen datos suficientes. «Más» o «menos» no significa mejor ni peor, y no explica por qué ha cambiado.</p>'}</details>` : '';
@@ -396,7 +400,7 @@ function hbMonthView(off){
       ${bar(f.U,ev.N,'Días con comidas apuntadas',`${f.U} de ${ev.N}`)}
       ${f.ok?bar(f.varIds,30,'Variedad',`${f.varIds} alimentos distintos`):''}
       ${a.ok?bar(a.minW,150,'Ejercicio por semana',`${hbNum(a.minW)} min`):''}
-      ${a.stepsDays?bar(a.stepsAvg,a.stepsGoal||a.stepsAvg,'Pasos de media',`${hbNum(a.stepsAvg)}`):''}
+      ${a.stepsOK?bar(a.stepsAvg,a.stepsGoal||a.stepsAvg,'Pasos de media',`${hbNum(a.stepsAvg)}`):''}
       ${ev.str.ok?bar(ev.str.days,Math.max(8,ev.str.days),'Días de fuerza',`${ev.str.days}`):''}
       <p class="mut">${ev.body.wOK?`Peso: de ${wt[0].peso} a ${wt[wt.length-1].peso} kg.`:'Peso: sin evolución que mostrar este mes.'} ${ev.body.cOK?`Cintura: de ${ev.body.c[0].cin} a ${ev.body.c[ev.body.c.length-1].cin} cm.`:''}</p></div>
     ${good.length?`<div class="card mhgood"><h2>Lo que estás haciendo bien</h2><ul>${good.map(g=>`<li>${g}</li>`).join('')}</ul></div>`:''}
@@ -466,19 +470,23 @@ function hbPdfSections(ev){
     A.push({t:'bar',k:'Días con verdura',v:hbPct(f.verD),f:f.verD},{t:'bar',k:'Días con fruta',v:hbPct(f.fruD),f:f.fruD},
       {t:'kv',k:'Legumbres (veces por semana)',v:hbNum(f.legW,1)},{t:'kv',k:'Pescado y marisco (veces por semana)',v:hbNum(f.pesW,1)},{t:'kv',k:'Frutos secos (veces por semana)',v:hbNum(f.fseW,1)},
       {t:'kv',k:'Variedad (alimentos distintos)',v:String(f.varIds)},{t:'kv',k:'Días con bebidas azucaradas o zumo',v:hbPct(f.bzaD)},{t:'kv',k:'Días con ultraprocesados (estimado)',v:hbPct(f.upD)},
-      {t:'p',s:'Calculado solo sobre los días con comidas apuntadas. No se puede valorar: azúcares añadidos, fibra ni grasa saturada.'+(f.lowCls?` ${Math.round(f.unkShare*100)} % de lo apuntado no se pudo clasificar.`:''),c:'mut'});
+      {t:'p',s:`Calculado solo sobre los días con comidas apuntadas. Sin clasificar: ${Math.round(f.unkShare*100)} % de lo apuntado (por calorías). No se puede valorar: azúcares añadidos, fibra ni grasa saturada.`,c:'mut'});
   } else A.push({t:'p',s:`Pocos datos para valorar la alimentación (${f.U} días con comidas apuntadas; se necesitan ${f.min}).`});
   S_.push({h:'Alimentación',items:A});
-  const B=[]; if(p.ok){ B.push({t:'kv',k:'Proteína media apuntada (g/día)',v:hbNum(p.mean)}); if(p.perKg!=null) B.push({t:'kv',k:'Por kilo de peso (g/kg/día)',v:hbNum(p.perKg,2)},{t:'kv',k:'Referencia',v:p.ref.t}); B.push({t:'p',s:`Días con proteína completa: ${p.P}.`,c:'mut'}); } else B.push({t:'p',s:`Pocos datos de proteína (${p.P} días completos; se necesitan ${p.min}).`});
+  const B=[]; if(p.ok){ B.push({t:'kv',k:'Proteína apuntada, media (g/día)',v:hbNum(p.mean)}); if(p.perKg!=null) B.push({t:'kv',k:'Por kilo de peso (g/kg/día)',v:hbNum(p.perKg,2)},{t:'kv',k:'Referencia',v:p.ref.t}); B.push({t:'p',s:`Es proteína apuntada, no la ingesta real: depende de las comidas que se apuntan. Días contados: ${p.P}.`,c:'mut'}); } else B.push({t:'p',s:`Pocos datos de proteína (${p.P} días completos; se necesitan ${p.min}).`});
   S_.push({h:'Proteína',items:B});
-  const C=[]; if(a.ok){ C.push({t:'kv',k:'Ejercicio apuntado (min/semana)',v:hbNum(a.minW)},{t:'kv',k:'Pasos de media (días con pasos)',v:a.stepsDays?hbNum(a.stepsAvg):'sin datos'},{t:'kv',k:'Días de fuerza por semana',v:hbNum(ev.str.daysW,1)},{t:'kv',k:'Días de equilibrio o movilidad por semana',v:hbNum(ev.bal.daysW,1)},{t:'p',s:'Los pasos no se convierten en calorías ni se suman al ejercicio.',c:'mut'}); } else C.push({t:'p',s:`Pocos datos de actividad (${a.anyD} días con registro; se necesitan ${a.min}).`});
+  const C=[];
+  if(a.ok) C.push({t:'kv',k:'Ejercicio apuntado (min/semana)',v:hbNum(a.minW)},{t:'kv',k:'Días con ejercicio apuntado',v:String(a.exDays)},{t:'kv',k:'Días de fuerza por semana',v:hbNum(ev.str.daysW,1)},{t:'kv',k:'Días de equilibrio o movilidad por semana',v:hbNum(ev.bal.daysW,1)});
+  else C.push({t:'p',s:`Pocos datos para valorar el ejercicio (${a.exDays} días con ejercicio apuntado; se necesitan ${a.minEx}). Que no esté apuntado no significa que no se haga.`});
+  if(a.stepsOK) C.push({t:'kv',k:'Pasos de media (días con pasos)',v:hbNum(a.stepsAvg)}); else C.push({t:'p',s:`Pocos datos de pasos (${a.stepsDays} días; se necesitan ${a.min}).`});
+  C.push({t:'p',s:'Los pasos son un dato aparte: no se convierten en calorías ni en minutos ni se suman al ejercicio.',c:'mut'});
   S_.push({h:'Actividad y fuerza',items:C});
   const wt=ev.body.w, ct=ev.body.c;
   S_.push({h:'Peso y cintura',items:[{t:'p',s:(ev.body.wOK?`Peso: de ${wt[0].peso} kg (${wt[0].d}) a ${wt[wt.length-1].peso} kg (${wt[wt.length-1].d}); ${wt.length} medidas.`:'Peso: sin evolución que mostrar (hacen falta al menos 2 medidas con días de separación).')+' '+(ev.body.cOK?`Cintura: de ${ct[0].cin} a ${ct[ct.length-1].cin} cm; ${ct.length} medidas.`:'')}]});
   const tr=(f.ok||a.ok)&&ev.rg.days.length<=90&&ev.rg.days.length>0&&MH.w!=='all'?hbTrend(ev):[];
   if(tr.length) S_.push({h:'Tendencias frente al periodo anterior',items:tr.map(t=>t.state==='nodata'?{t:'kv',k:t.label,v:'sin datos suficientes'}:{t:'kv',k:t.label,v:`${hbNum(t.b,t.dec)} -> ${hbNum(t.a,t.dec)} ${t.unit} (${t.word})`}).concat([{t:'p',s:'"Más" o "menos" no significa mejor ni peor y no indica la causa del cambio.',c:'mut'}])});
   const recs=(f.ok||a.ok)?hbRecs(ev):[];
-  S_.push({h:'Recomendaciones generales',items: recs.length? recs.map(r=>({t:'b',s:r.text+' ('+r.why+' Fuente: '+HB_REFS[r.ref].s+')'})) : [{t:'p',s:'Con los datos apuntados no hay ningún cambio que destacar.'}]});
+  S_.push({h:'Recomendaciones generales',items: recs.length? recs.map(r=>({t:'b',s:r.text+' ('+r.why+(r.ref?' Fuente: '+HB_REFS[r.ref].s:' Referencia: tu objetivo de pasos')+')'})) : [{t:'p',s:'Con los datos apuntados no hay ningún cambio que destacar.'}]});
   S_.push({h:'Limitaciones',items:[{t:'b',s:'Solo se cuenta lo que se ha apuntado: lo que no se apunta no se puede valorar, y no equivale a que no se haya hecho.'},{t:'b',s:'Las cantidades de muchos registros antiguos no se guardaron: se cuentan comidas con cada alimento, no raciones exactas.'},{t:'b',s:'La clasificación de alimentos es por tipo de alimento; los alimentos manuales o personalizados quedan sin clasificar.'},{t:'b',s:'Son referencias generales de población, no pautas individuales. Este informe no es una evaluación médica ni un diagnóstico.'}]});
   S_.push({h:'Bibliografía',items:Object.keys(HB_REFS).map(k=>({t:'b',s:HB_REFS[k].t}))});
   return S_;

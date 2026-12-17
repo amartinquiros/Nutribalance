@@ -13,7 +13,7 @@ Archivo: `habits.js`. Determinista, local, sin IA ni red. No guarda nada derivad
 ## Clasificación de alimentos
 - 15 categorías: Frutas, Verduras y hortalizas, Legumbres, Frutos secos, Pescados y mariscos, Carnes, Huevos, Lácteos, Cereales integrales, Cereales refinados, Aceites y grasas, Dulces y bollería, Bebidas azucaradas, Ultraprocesados, Otros.
 - Se clasifica por **id de alimento** (los registros nuevos guardan `i`; los antiguos se enlazan por nombre exacto). Nunca por palabras sueltas del nombre.
-- Sin clasificar (platos manuales, ingredientes propios, nombres que no coinciden): se excluyen y se informa del porcentaje (por kcal). Si es >30 %, no se emiten recomendaciones de alimentación.
+- Sin clasificar (platos manuales, ingredientes propios, nombres que no coinciden): se excluyen de las conclusiones de alimentación y **se muestra siempre** el porcentaje (por kcal) en la dimensión de alimentación y en el PDF. Si es >30 %, no se emiten recomendaciones de alimentación.
 - «Otros» = conocido pero que no se cuenta como verdura/cereal integral (patata, arroz y pasta sin especificar integral o refinado, panes sin garantía de integral, alcohol, café…).
 - Ultraprocesado: estimación por tipo de producto (bollería y dulces comerciales, snacks, pizzas y bocadillos preparados, refrescos, edulcorantes, cereales de desayuno procesados). Se rotula siempre «estimado».
 - Fuente de los nutrientes: la de cada ingrediente en `data.js`/`foods_extra.js` (sin cambios en v12).
@@ -22,8 +22,10 @@ Archivo: `habits.js`. Determinista, local, sin IA ni red. No guarda nada derivad
 ## Reglas de datos suficientes
 - **Día con comidas útil**: ≥2 comidas apuntadas.
 - **Mínimo de días útiles** para valorar: 4 (7 días), 10 (30 días), 25 (90 días); desde el inicio: máx(10, N/4).
-- **Proteína**: solo cuentan los días útiles con proteína completa (ninguna parte con dato nulo). Mismo mínimo.
-- **Actividad**: ≥ mínimo de días con algún registro **y** al menos un registro de ejercicio o pasos en el periodo (si nunca se apunta actividad no se valora: no apuntar ≠ no hacer).
+- **Proteína apuntada** (v12.0.1): solo cuentan los días útiles (≥2 comidas) en los que todos los alimentos tienen dato de proteína. Mismo mínimo de días. **Que los alimentos apuntados tengan proteína conocida no garantiza que se haya apuntado toda la comida del día**: la cifra es «proteína apuntada», puede quedar por debajo de la ingesta real, y así se dice en la interfaz y en el PDF. No hay cuestionario para confirmar que se apuntó todo.
+- **Ejercicio estructurado** (v12.0.1): suficiente si hay un mínimo de **días con ejercicio apuntado** (actividades que no sean «Vida diaria»): 2 (7 días), 4 (30), 8 (90); desde el inicio: máx(4, N/10). Los días con comidas o con pasos **no cuentan**. Los minutos por semana = minutos apuntados / días del periodo × 7. Regla propia: no se puede distinguir «no hizo» de «no apuntó», así que con menos días no se valora y no se infiere ausencia de actividad.
+- **Pasos** (v12.0.1): indicador independiente; suficiente con ≥ el mínimo general de días con pasos (4 / 10 / 25). Se compara solo con el objetivo personal de pasos. Nunca se convierten en calorías ni en minutos, no se suman al ejercicio y por sí solos no permiten concluir si se cumplen las recomendaciones de ejercicio.
+- Fuerza y equilibrio dependen de la suficiencia de **ejercicio**, no de los pasos.
 - **Frecuencias** («veces por semana») = comidas con ese grupo / días útiles × 7. «Comida con X» no equivale exactamente a «ración».
 - **Evolución de peso/cintura**: ≥2 medidas separadas ≥3 días (7 días) o ≥14 días (resto). Se muestran las cifras, sin valorarlas.
 
@@ -40,15 +42,19 @@ Se avisa solo cuando lo registrado queda claramente por debajo de la referencia 
 | Bebidas azucaradas/zumo | ≥50 % de los días | OMS (azúcares libres) |
 | Ultraprocesados | ≥60 % de los días (estimado) | AESAN 2022 |
 | Proteína | media por kg <85 % de la referencia | 70-79 y 80+: ≥1,0 g/kg (ESPEN 2022); resto: 0,83 g/kg (EFSA 2012) |
-| Actividad | <75 min/semana de ejercicio apuntado | OMS 2020 (150 min) |
+| Actividad | ejercicio suficiente y <75 min/semana apuntados | OMS 2020 (150 min) |
+| Pasos | pasos suficientes, objetivo personal fijado y media <50 % del objetivo | Objetivo personal (sin referencia externa) |
 | Fuerza | <1 día/semana | OMS 2020 (≥2 días) |
 | Equilibrio | <1 día/semana, solo tramos 70-79 y 80+ | OMS 2020 (mayores: ≥3 días multicomponente) |
 
 Máximo 3 recomendaciones a la vez, en este orden de prioridad: calidad, variedad, proteína, actividad, fuerza, equilibrio. Cada una muestra «¿Por qué te lo sugiero?» con los datos y la fuente.
 No se emite ninguna regla con: distribución de proteína por comida, variedad, hidratación (sin umbral verificado → solo descriptivo).
 
+## Tarjeta de Inicio
+Se muestra a ancho completo tras los accesos rápidos. Frase con datos reales de los últimos 7 días («comidas durante N días» si hay días suficientes; «X minutos de ejercicio» si el ejercicio es suficiente). Sin puntuaciones, porcentajes ni colores de valoración.
+
 ## Tendencias
-Siempre contra el periodo anterior de la misma duración, y solo si ambos periodos tienen datos suficientes en ese indicador. «Más / menos / parecido» (diferencia relativa ≥20 % y absoluta mínima). Sin flechas de color ni porcentajes de mejora. «Desde el inicio» no tiene periodo previo.
+Solo si **ambos** periodos están al menos al 80 % dentro del tiempo de uso de la app (los días anteriores al primer registro no se consideran «sin actividad» ni entran en ningún denominador). Siempre contra el periodo anterior de la misma duración, y solo si ambos periodos tienen datos suficientes en ese indicador. «Más / menos / parecido» (diferencia relativa ≥20 % y absoluta mínima). Sin flechas de color ni porcentajes de mejora. «Desde el inicio» no tiene periodo previo.
 
 ## Lo que NO hace
 Sin diagnóstico de desnutrición, sarcopenia, fragilidad ni riesgo de caídas. Sin IMC ni estimaciones clínicas. Pasos: dato aparte, nunca a kcal ni al anillo de ejercicio. La actividad doméstica (categoría «Vida diaria») no cuenta como ejercicio. No se evalúan azúcares añadidos, fibra ni grasa saturada (datos incompletos).

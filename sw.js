@@ -5,9 +5,9 @@
    Las cachés de versiones antiguas se borran al activar. Los datos del usuario (localStorage / IndexedDB) NO están en estas cachés y no se tocan.
    Todas las rutas son relativas: funciona bajo https://usuario.github.io/repositorio/ y bajo la raíz de un dominio.
    IMPORTANTE: VERSION debe coincidir con APP_VERSION de app.js y cambiar en cada publicación. */
-const VERSION = '12.0.0';
+const VERSION = '12.1.0';
 const CACHE = 'medida-' + VERSION;
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'activities.js', 'foods_extra.js', 'online.js', 'insights.js', 'habits.js', 'food_add.js', 'store.js', 'icons.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/playfair-display-latin-wght-normal.woff2', 'fonts/playfair-display-latin-wght-italic.woff2'];
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'activities.js', 'foods_extra.js', 'online.js', 'insights.js', 'habits.js', 'help.js', 'food_add.js', 'store.js', 'icons.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/playfair-display-latin-wght-normal.woff2', 'fonts/playfair-display-latin-wght-italic.woff2'];
 
 self.addEventListener('install', e => {
   /* cache:'reload' salta la caché HTTP del navegador/GitHub Pages (max-age) para no guardar archivos viejos */

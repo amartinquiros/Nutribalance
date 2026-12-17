@@ -297,6 +297,7 @@ function vHoy(){
   <div class="rings">${ringI}${ringA}</div>
   <p class="note ringnote">Toca un círculo para añadir comida o ejercicio. El ejercicio no se resta de la comida: son dos objetivos distintos.</p>
   ${quick}
+  ${habitosCard()}
   ${stepsCard()}
   <div class="cols"><div class="col">
   <div class="card"><h2>${ic('utensils',16)} Lo que has comido hoy</h2>${foodList||'<div class="empty">Todavía no has añadido comidas hoy. Toca el círculo de comida.</div>'}</div>
@@ -304,7 +305,6 @@ function vHoy(){
     ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}</div>
   </div><div class="col">
   ${goalsCard}
-  ${habitosCard()}
   ${details}
   </div></div>
   <p class="note">Cifras orientativas (valores típicos redondeados, sin verificar uno a uno). NutriBalance sirve para aprender a ver lo que suma cada cosa, no para juzgar.</p>`;
@@ -793,6 +793,7 @@ function openSettings(){
     <h2 class="sec">Mi peso</h2>
     <label>Tu peso en kilos (opcional; solo sirve para calcular las calorías del ejercicio)<input id="s_kg" type="number" step="0.1" inputmode="decimal" value="${v(+S.set.kg||defKg())}" placeholder="Por ejemplo, 72"></label>
     <div class="row" style="margin-top:14px"><button class="btn big" data-act="saveSettings">Guardar</button></div>
+    <button class="btn ghost" data-act="guideOpen" style="width:100%;margin-top:10px">Guía paso a paso</button>
     <button class="btn ghost" data-act="introOpen" style="width:100%;margin-top:10px">Ver la ayuda inicial</button>
     <details class="adv"><summary>Opciones avanzadas</summary>
       <div class="row"><label>Proteínas (g)<input id="g_p" type="number" inputmode="numeric" value="${v(G.p)}"></label><label>Hidratos (g)<input id="g_hc" type="number" inputmode="numeric" value="${v(G.hc)}"></label><label>Grasas (g)<input id="g_f" type="number" inputmode="numeric" value="${v(G.f)}"></label></div>
@@ -901,7 +902,7 @@ function openIntro(i){
   setSheet(`<div class="intro"><div class="ib" aria-hidden="true">${ic(ico,56)}</div><p class="ip">${i+1} de ${INTRO.length}</p><h2>${t}</h2><p class="it">${tx}</p>
     <div class="idots" aria-hidden="true">${INTRO.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>
     <button class="btn big" data-act="${last?'closeSheet':'introNext'}" data-i="${i+1}">${last?'Empezar':'Continuar'}</button>
-    ${last?'':`<button class="btn ghost" data-act="closeSheet" style="width:100%;margin-top:10px">Saltar</button>`}</div>`);
+    ${last?`<button class="btn ghost" data-act="guideOpen" style="width:100%;margin-top:10px">Ver la guía paso a paso</button>`:`<button class="btn ghost" data-act="closeSheet" style="width:100%;margin-top:10px">Saltar</button>`}</div>`);
 }
 function maybeIntro(){
   if(S.intro||$('#sheet').classList.contains('on')) return;
@@ -1038,7 +1039,7 @@ function act(a,ds){
       if(kg>=20&&kg<=400) S.set.kg=kg; if(h>0) S.set.hc=h; if(ps>0) S.set.pasos=ps; if(m>0) S.set.min=m;
       const uk=$('#s_usda').value.trim(); if(uk) S.set.usdaKey=uk; else delete S.set.usdaKey;
       save(); closeSheet(); render(); toast('Ajustes guardados'); break; }
-    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof habitosAct==='function') habitosAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
+    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof habitosAct==='function') habitosAct(a,ds); if(typeof helpAct==='function') helpAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
   }
 }
 
@@ -1088,7 +1089,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='12.0.0';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.1.0';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';
