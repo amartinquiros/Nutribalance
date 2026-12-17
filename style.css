@@ -401,3 +401,4 @@ nav button{padding:8px 2px 6px;min-width:0}
 .ent{flex-wrap:wrap;gap:6px 8px}
 .ent .tx{flex:1 1 160px}
 .ent .x{padding:6px 4px}
+[hidden]{display:none!important}

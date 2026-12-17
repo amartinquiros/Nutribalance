@@ -445,7 +445,7 @@ function renderActPick(){
   const list=q?allActs().filter(a=>norm(a.n).includes(q)):(AP.cat==='rec'?fav:AP.cat==='per'?[]:allActs().filter(a=>othOf(a)===AP.cat));
   setSheet(`<button class="bk" data-act="openAct">${ic('chevron-left',20)} Atrás</button><h2>Otros ejercicios</h2>
     <input id="actq" class="search" type="search" placeholder="Buscar ejercicio…" value="${esc(AP.q)}" autocomplete="off" aria-label="Buscar ejercicio">
-    <div class="pills sm">${(fav.length?[['rec','★ Mis ejercicios']]:[]).concat(OTH).map(([k,l])=>`<button class="${!q&&AP.cat===k?'on':''}" data-act="actcat" data-v="${k}">${l}</button>`).join('')}</div>
+    ${q?'':`<div class="pills sm">${(fav.length?[['rec','★ Mis ejercicios']]:[]).concat(OTH).map(([k,l])=>`<button class="${AP.cat===k?'on':''}" data-act="actcat" data-v="${k}">${l}</button>`).join('')}</div>`}
     ${!q&&AP.cat==='otros'?`<button class="btn" data-act="actCustom" style="width:100%;margin:6px 0">+ Otra actividad (escribo el nombre)</button>`:''}
     <div id="actgrid" class="grid">${list.map(a=>`<button class="dish" data-act="actPick" data-id="${a.id}"><div class="em">${actIc({aid:a.id},26)}</div><b>${isF(a.id)?'★ ':''}${esc(a.n)}</b></button>`).join('')||'<div class="empty">No encuentro nada con ese nombre.</div>'}</div>`);
 }
@@ -621,7 +621,7 @@ function renderAdd(){
   if(!AD.sel){
     const body = AD.tab==='dishes'
       ? `<input id="aq" class="search" type="search" placeholder="Buscar plato…" value="${esc(AD.q)}" autocomplete="off" aria-label="Buscar plato">
-         ${chipsHtml(AD,'achip')}<div id="agrid">${gridHtml(S.dishes,AD,'pick')}</div>
+         <div id="achips"${AD.q.trim()?' hidden':''}>${chipsHtml(AD,'achip')}</div><div id="agrid">${gridHtml(S.dishes,AD,'pick')}</div>
          <button class="btn ghost small" data-act="newDish" style="margin-top:12px">+ Crear un plato nuevo</button>`
       : `<div class="grid">${MEASURES.map(d=>`<button class="dish" data-act="pick" data-id="${d.id}"><div class="em">${esc(d.emoji)}</div><b>${esc(d.name)}</b><span>${fmt(dK(d))} kcal</span></button>`).join('')}</div>`;
     setSheet(`${slotBack()}<h2>${AD.fixed?esc(sn)+': ¿qué has tomado?':'¿Qué has comido?'}</h2>
@@ -1050,7 +1050,7 @@ document.addEventListener('input', e=>{
   if(t.id==='pasos'){ const r=parseSteps(t.value); const h=$('#stepsfmt'); if(h) h.textContent=r.err?'':stepsFmt(r.v); return; }
   if(typeof onlineInput==='function' && OS && onlineInput(t)) return;
   if(t.id==='pq'){PF.q=t.value; $('#pgrid').innerHTML=gridHtml(S.dishes,PF,'editDish'); return;}
-  if(t.id==='aq'){AD.q=t.value; $('#agrid').innerHTML=gridHtml(S.dishes,AD,'pick'); return;}
+  if(t.id==='aq'){AD.q=t.value; const ch=$('#achips'); if(ch) ch.hidden=!!t.value.trim(); $('#agrid').innerHTML=gridHtml(S.dishes,AD,'pick'); return;}
   if(t.id==='actq'){AP.q=t.value; const q=norm(AP.q).trim(); renderActPick(); const _i=$('#actq'); if(_i){_i.focus(); _i.setSelectionRange(_i.value.length,_i.value.length);} return;}
   if(t.dataset&&t.dataset.ac&&AC){ AC[t.dataset.ac]=t.value; const p=$('#acprev'); if(p) p.innerHTML=acPrevHtml(); const dd=$('#acdet'); if(dd) dd.innerHTML=acDetHtml(); const sp=$('#acsp'); if(sp) sp.innerHTML=spHtml(); return; }
   const k=t.dataset&&t.dataset.ed; if(!k||!ED) return;
