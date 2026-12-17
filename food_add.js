@@ -10,13 +10,14 @@ function faPart(){ return {ing:FA.sel.id,n:FA.sel.n,q:+FA.qty||0,u:FA.u,c:FA.sel
 function faPrev(){
   const p=faPart();
   if(!(p.q>0)) return 'Escribe cuánto has tomado.';
-  return `Suma <b>${fmt(pk(p))} calorías</b>`;
+  const al=FA.sel.alc>0?FA.sel.alc*gramsOf(p)/100:0;
+  return `Suma <b>${fmt(pk(p))} calorías</b>`+(al>0?` · alcohol <b>${fR(al)} g</b> (${fR(al/10)} UBE)`:'');
 }
 function faDet(){
   const p=faPart(), g=gramsOf(p); if(!(p.q>0)||!FA.sel) return '';
   const pv=pp(p), fv=pf(p);
   const ex=['fib','sug','sat','salt'].filter(k=>FA.sel[k]!=null).map(k=>({fib:'fibra',sug:'azúcares',sat:'saturadas',salt:'sal'}[k])+' '+fR(FA.sel[k]*g/100)+' g').join(' · ');
-  return `Esta cantidad: ${fmt(pk(p))} kcal · proteínas ${pv==null?'—':fR(pv)} g · hidratos ${fR(ph(p))} g (${fR(ph(p)/hcR())} raciones) · grasas ${fv==null?'—':fR(fv)} g${ex?'<br>'+ex:''}<br>≈ ${fmt(g)} ${FA.sel.liq?'ml':'g'} en total`;
+  return `Esta cantidad: ${fmt(pk(p))} kcal · proteínas ${pv==null?'—':fR(pv)} g · hidratos ${fR(ph(p))} g (${fR(ph(p)/hcR())} raciones) · grasas ${fv==null?'—':fR(fv)} g${ex?'<br>'+ex:''}${FA.sel.alc>0?'<br>alcohol '+fR(FA.sel.alc*g/100)+' g (≈ '+fR(FA.sel.alc*g/1000)+' UBE; 1 UBE = 10 g)':''}<br>≈ ${fmt(g)} ${FA.sel.liq?'ml':'g'} en total`;
 }
 function faRefresh(){ const p=$('#faprev'); if(p) p.innerHTML=faPrev(); const d=$('#fadet'); if(d) d.innerHTML=faDet(); const h=$('#fahelp'); if(h) h.textContent=FA.u==='g'?'Escribe los gramos (por ejemplo, 100 g es un puñado grande).':FA.u==='ml'?'Escribe los mililitros (un vaso son unos 200).':''; }
 function faBackBtn(){ return (typeof AD!=='undefined'&&AD&&AD.fixed) ? `<button class="bk" data-act="backSlot">${ic('chevron-left',20)} Cambiar comida</button>` : ''; }
@@ -44,7 +45,7 @@ function renderFoodAdd(){
       ${fx?'':`<p class="q">¿A qué comida?</p><div class="pills">${SLOTS.map(s=>`<button class="${FA.slot===s.id?'on':''}" data-act="faslot" data-v="${s.id}">${s.n}</button>`).join('')}</div>`}
       <div class="kc" id="faprev">${faPrev()}</div>
       <details class="adv"><summary>Ver detalles</summary>
-        <div class="mut">${fiaChip(ing)} Por 100 ${ing.liq?'ml':'g'}: ${fmt(ing.k)} kcal · proteínas ${ing.p==null?'—':fR(ing.p)} · hidratos ${fR(ing.h||0)} · grasas ${ing.f==null?'—':fR(ing.f)}${ing.sat!=null?' · saturadas '+fR(ing.sat):''}${ing.sug!=null?' · azúcares '+fR(ing.sug):''}${ing.fib!=null?' · fibra '+fR(ing.fib):''}${ing.salt!=null?' · sal '+fR(ing.salt):''}</div>
+        <div class="mut">${fiaChip(ing)} Por 100 ${ing.liq?'ml':'g'}: ${fmt(ing.k)} kcal · proteínas ${ing.p==null?'—':fR(ing.p)} · hidratos ${fR(ing.h||0)} · grasas ${ing.f==null?'—':fR(ing.f)}${ing.sat!=null?' · saturadas '+fR(ing.sat):''}${ing.sug!=null?' · azúcares '+fR(ing.sug):''}${ing.fib!=null?' · fibra '+fR(ing.fib):''}${ing.salt!=null?' · sal '+fR(ing.salt):''}${ing.alc>0?' · alcohol '+fR(ing.alc)+' g':''}</div>
         ${incompleto(ing)?'<div class="hint warm">Faltan datos de este alimento: los totales del día pueden salir incompletos.</div>':''}
         <div id="fadet" class="mut"></div>
         <details class="mut"><summary>Origen de los datos</summary><div>${(()=>{const c=coherencia(ing); return c?'<b>Coherencia energética:</b> '+esc(c.txt)+' ':'';})()}${ing.src?'Fuente: '+esc(ing.src)+'. ':'Valor típico redondeado, no verificado uno a uno (se trata como estimación). '}${ing.ref?'Referencia: '+esc(ing.ref)+'. ':''}${ing.estado?'Estado: '+esc(ing.estado)+'. ':''}${ing.d?'Fecha de consulta: '+esc(ing.d)+'. ':''}${(ing.u&&ing.u.length)?'Medidas: '+ing.u.map(u=>esc(u[0])+' = '+u[1]+' g').join(' · ')+'.':''}</div></details></details>

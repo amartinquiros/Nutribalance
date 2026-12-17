@@ -97,10 +97,11 @@ ING.bo_mufc={id:'bo_mufc',n:'Muffin de chocolate (comercial)',k:436,c:'azucar',u
    · fruta y verdura: la fibra aporta ~2 kcal/g (no 4) y la lista de raciones usa HC calibrados; la desviación es esperable.
    · medianas de categoría: cada nutriente es una mediana propia, no tienen por qué cuadrar. */
 const ALC_IDS=['vino','cerv','dest'];
+ING.vino.alc=10.6; ING.cerv.alc=3.9; ING.dest.alc=33.4; /* USDA FDC 173190, 168746, 174815 (g de alcohol por 100 g; en estas tres bebidas antiguas se trata 1 g ≈ 1 ml) */
 function coherencia(i){
   if(!i||incompleto(i)||i.k<20) return null;
   const est=4*i.p+4*i.h+9*i.f, dev=(est-i.k)/i.k*100;
-  if(ALC_IDS.indexOf(i.id)>=0) return {est,dev,estado:'alcohol',txt:'La energía incluye el alcohol (7 kcal/g), que no figura entre los macros: es normal que no cuadre.'};
+  if(ALC_IDS.indexOf(i.id)>=0||i.alc>0) return {est,dev,estado:'alcohol',txt:'La energía incluye el alcohol (7 kcal/g), que no figura entre los macros: es normal que no cuadre.'};
   if(Math.abs(dev)<=15) return {est,dev,estado:'ok',txt:'Coherente (4P+4HC+9G ≈ '+Math.round(est)+' kcal, desviación '+Math.round(dev)+' %).'};
   let why='Puede deberse a la fibra, a polialcoholes, a redondeos o a que los HC sigan el criterio de las listas de raciones.';
   if(/mediana/i.test(i.n)) why='Es una mediana de categoría: cada nutriente se calcula por separado.';
@@ -321,3 +322,62 @@ USDA_B4.forEach(([id,n,k,p,h,f,fib,sug,sat,na,u,c,liq,est,ref,desc])=>{
   A('Trozo de bizcocho','🍰','pos',[['bo_biz',40]]);
   A('Trozo de tarta','🍰','pos',[['b_tar',100]]);
 })();
+
+/* ===== v12.3 — Bebidas (sin alcohol y alcohólicas) =====
+   Fuente: USDA FoodData Central, SR Legacy (archivo oficial CSV 2018-04). Valores por 100 g convertidos a POR 100 ml con la densidad del propio registro
+   (peso de 1 fl oz o 1 taza según la tabla de porciones de USDA; si no hay dato, 1 g/ml). Alcohol: gramos de etanol por 100 ml (campo «alc», USDA nutriente 1018 × densidad).
+   Medidas caseras (vaso, caña, copa, chupito…): convención de la app (como en vino/cerveza ya existentes), NO proceden de USDA; los cócteles usan la porción de USDA.
+   Son valores medios de registros genéricos de EE. UU.: la graduación y el azúcar de cada marca varían. Se calculan UBE con 1 UBE = 10 g de alcohol (Ministerio de Sanidad de España). */
+const USDA_BEB=[
+ ["b_agua","Agua del grifo",0.0,0.0,0.0,0.0,0.0,0.0,0.0,4.0,[["vaso", 200], ["botella (500 ml)", 500]],0,"FDC 173647","Beverages, water, tap, drinking",1.001],
+ ["b_aguam","Agua mineral embotellada",0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.0,[["vaso", 200], ["botella (500 ml)", 500]],0,"FDC 174158","Water, bottled, generic",1.001],
+ ["b_cafd","Café descafeinado",0.0,0.1,0.0,0.0,0.0,0.0,0.0,2.0,[["taza", 50], ["taza grande", 200]],0,"FDC 171889","Beverages, coffee, brewed, prepared with tap water, decaffeinated",1.001],
+ ["b_espr","Café expreso",9.0,0.12,1.67,0.18,0.0,0.0,0.09,14.01,[["taza", 50]],0,"FDC 171891","Beverages, coffee, brewed, espresso, restaurant-prepared",1.001],
+ ["b_teneg","Té negro",1.0,0.0,0.3,0.0,0.0,0.0,0.0,3.0,[["taza", 200]],0,"FDC 173227","Beverages, tea, black, brewed, prepared with tap water",1.001],
+ ["b_teverd","Té verde",1.0,0.23,0.0,0.0,0.0,0.0,0.0,1.04,[["taza", 200]],0,"FDC 171917","Beverages, tea, green, brewed, regular",1.036],
+ ["b_infu","Infusión de hierbas (no manzanilla)",1.0,0.0,0.2,0.0,0.0,0.0,0.0,1.0,[["taza", 200]],0,"FDC 173232","Beverages, tea, herb, other than chamomile, brewed",1.001],
+ ["b_manz","Infusión de manzanilla",1.0,0.0,0.2,0.0,0.0,0.0,0.0,1.0,[["taza", 200]],0,"FDC 174156","Beverages, tea, herb, brewed, chamomile",1.001],
+ ["b_soja","Bebida de soja (original, sin enriquecer)",55.5,3.36,6.45,1.8,0.62,4.1,0.21,52.38,[["vaso", 200], ["taza", 150]],0,"FDC 172446","Soymilk, original and vanilla, unfortified",1.027],
+ ["b_alm","Bebida de almendras sin azúcar",16.6,0.44,1.45,1.06,0.22,0.9,0.09,79.7,[["vaso", 200], ["taza", 150]],0,"FDC 174832","Beverages, almond milk, unsweetened, shelf stable",1.107],
+ ["b_arroz","Bebida de arroz sin azúcar",47.7,0.28,9.3,0.98,0.3,5.35,0.0,39.55,[["vaso", 200], ["taza", 150]],0,"FDC 171942","Beverages, rice milk, unsweetened",1.014],
+ ["b_coco","Bebida de coco (con azúcar, enriquecida)",31.4,0.21,2.96,2.11,0.0,2.54,2.11,19.27,[["vaso", 200], ["taza", 150]],0,"FDC 174116","Beverages, coconut milk, sweetened, fortified with calcium, vitamins A, B12, D2",1.014],
+ ["b_lchoc","Leche con chocolate (desnatada)",70.8,3.58,14.23,0.0,0.0,8.87,0.0,83.5,[["vaso", 200], ["taza", 150]],0,"FDC 171303","Milk, chocolate, fat free, with added vitamin A and vitamin D",1.057],
+ ["b_kefir","Kéfir natural (semidesnatado)",44.2,3.89,4.9,1.05,0.0,4.73,0.68,41.08,[["vaso", 200]],0,"FDC 170904","Kefir, lowfat, plain, LIFEWAY",1.027],
+ ["b_zman","Zumo de manzana (sin azúcar añadido)",48.2,0.1,11.84,0.14,0.21,10.08,0.02,4.19,[["vaso", 200]],0,"FDC 173933","Apple juice, canned or bottled, unsweetened, without added ascorbic acid",1.048],
+ ["b_zuva","Zumo de uva (sin azúcar añadido)",64.1,0.4,15.79,0.14,0.21,15.18,0.03,5.34,[["vaso", 200]],0,"FDC 173042","Grape juice, canned or bottled, unsweetened, without added ascorbic acid",1.069],
+ ["b_zpin","Zumo de piña (sin azúcar añadido)",56.0,0.38,13.6,0.13,0.21,10.55,0.01,2.11,[["vaso", 200]],0,"FDC 169947","Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid",1.057],
+ ["b_zpom","Zumo de pomelo",40.7,0.52,9.6,0.1,0.1,9.5,0.01,1.04,[["vaso", 200]],0,"FDC 173039","Grapefruit juice, white, raw",1.044],
+ ["b_ztom","Zumo de tomate (sin sal añadida)",17.5,0.87,3.63,0.3,0.41,2.65,0.02,10.27,[["vaso", 200]],0,"FDC 170545","Tomato juice, canned, without salt added",1.027],
+ ["b_zzan","Zumo de zanahoria",39.9,0.95,9.26,0.15,0.8,3.9,0.03,65.87,[["vaso", 200]],0,"FDC 170491","Carrot juice, canned",0.998],
+ ["b_limon","Limonada (preparada con concentrado)",44.9,0.05,11.3,0.16,0.1,10.74,0.01,4.18,[["vaso", 200]],0,"FDC 173667","Beverages, lemonade, frozen concentrate, pink, prepared with water",1.045],
+ ["b_tonic","Tónica",35.1,0.0,9.07,0.0,0.0,9.07,0.0,12.37,[["lata", 330], ["vaso", 200]],0,"FDC 171869","Beverages, carbonated, tonic water",1.031],
+ ["b_ginger","Ginger ale",35.1,0.0,9.03,0.0,0.0,9.18,0.0,7.22,[["lata", 330], ["vaso", 200]],0,"FDC 174846","Beverages, carbonated, ginger ale",1.031],
+ ["b_limlim","Refresco de lima-limón",42.7,0.09,10.85,0.0,0.0,10.81,0.0,10.41,[["lata", 330], ["vaso", 200]],0,"FDC 173205","Beverages, carbonated, lemon-lime soda, no caffeine",1.041],
+ ["b_naran","Refresco de naranja",50.3,0.0,12.89,0.0,0.0,null,0.0,12.58,[["lata", 330], ["vaso", 200]],0,"FDC 174854","Beverages, carbonated, orange",1.048],
+ ["b_iso","Bebida isotónica (tipo Gatorade)",26.8,0.0,6.63,0.0,0.0,5.4,0.0,40.21,[["botella (500 ml)", 500], ["vaso", 200]],0,"FDC 173660","Beverages, PEPSICO QUAKER, Gatorade, G performance O 2, ready-to-drink.",1.031],
+ ["b_cerv0","Cerveza sin alcohol (malta, incl. sin alcohol)",37.0,0.21,8.06,0.12,0.0,8.06,0.02,13.01,[["caña", 200], ["botellín", 330]],0.3,"FDC 174863","Malt beverage, includes non-alcoholic beer",1.001],
+ ["a_cervl","Cerveza light",28.9,0.24,1.64,0.0,0.0,0.09,0.0,3.99,[["caña", 200], ["botellín", 330]],3.1,"FDC 168749","Alcoholic beverage, beer, light",0.998],
+ ["a_cervf","Cerveza fuerte (mayor graduación)",60.0,0.93,0.28,0.0,0.0,0.0,0.0,4.14,[["caña", 200], ["botellín", 330]],8.0,"FDC 171906","Alcoholic beverages, beer, higher alcohol",1.035],
+ ["a_tinto","Vino tinto",84.5,0.07,2.59,0.0,0.0,0.62,0.0,3.98,[["copa", 100], ["copa grande", 150]],10.5,"FDC 173190","Alcoholic beverage, wine, table, red",0.994],
+ ["a_blanc","Vino blanco",81.5,0.07,2.58,0.0,0.0,0.95,0.0,4.97,[["copa", 100], ["copa grande", 150]],10.2,"FDC 174837","Alcoholic beverage, wine, table, white",0.994],
+ ["a_rosad","Vino rosado",85.1,0.37,3.89,0.0,0.0,3.89,0.0,5.12,[["copa", 100], ["copa grande", 150]],9.8,"FDC 171908","Alcoholic beverages, wine, rose",1.025],
+ ["a_dulce","Vino dulce (de postre)",159.7,0.2,13.66,0.0,0.0,7.76,0.0,8.98,[["copa pequeña", 50]],15.3,"FDC 173176","Alcoholic beverage, wine, dessert, sweet",0.998],
+ ["a_jerez","Vino de postre seco (tipo jerez seco)",151.7,0.2,11.65,0.0,0.0,1.09,0.0,8.98,[["copa pequeña", 50]],15.3,"FDC 175112","Alcoholic beverage, wine, dessert, dry",0.998],
+ ["a_vsin","Vino sin alcohol",5.9,0.49,1.08,0.0,0.0,1.08,0.0,6.87,[["copa", 100]],0,"FDC 174157","Beverages, Wine, non-alcoholic",0.981],
+ ["a_sidra","Sidra (sidra dura)",56.0,0.0,5.92,0.0,0.0,5.92,0.0,4.0,[["vaso", 200], ["botella (330 ml)", 330]],4.0,"FDC 174146","Beverages, AMBER, hard cider",1.0],
+ ["a_sake","Sake",131.9,0.49,4.92,0.0,0.0,0.0,0.0,1.97,[["copa pequeña", 50]],15.8,"FDC 167723","Alcoholic beverage, rice (sake)",0.984],
+ ["a_ron","Ron (40 % vol.)",217.1,0.0,0.0,0.0,0.0,0.0,0.0,0.94,[["copa", 50], ["chupito", 30]],31.4,"FDC 174817","Alcoholic beverage, distilled, rum, 80 proof",0.94],
+ ["a_vodka","Vodka (40 % vol.)",217.1,0.0,0.0,0.0,0.0,0.0,0.0,0.94,[["copa", 50], ["chupito", 30]],31.4,"FDC 174818","Alcoholic beverage, distilled, vodka, 80 proof",0.94],
+ ["a_whis","Whisky (43 % vol.)",235.0,0.0,0.09,0.0,0.0,0.09,0.0,0.0,[["copa", 50], ["chupito", 30]],33.8,"FDC 174819","Alcoholic beverage, distilled, whiskey, 86 proof",0.94],
+ ["a_gin","Ginebra (40 % vol.)",217.1,0.0,0.0,0.0,0.0,0.0,0.0,0.94,[["copa", 50], ["chupito", 30]],31.4,"FDC 174815","Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof",0.94],
+ ["a_lcaf","Licor de café (≈ 26 % vol.)",395.5,0.12,55.08,0.35,0.0,45.08,0.12,9.42,[["chupito", 30], ["copa", 50]],25.5,"FDC 175097","Alcoholic beverage, liqueur, coffee, 53 proof",1.177],
+ ["a_lcre","Licor de café con crema (≈ 17 % vol.)",344.0,2.95,21.99,16.52,0.0,20.79,10.17,96.78,[["chupito", 30], ["copa", 50]],14.5,"FDC 175098","Alcoholic beverage, liqueur, coffee with cream, 34 proof",1.052],
+ ["a_menta","Crema de menta (≈ 36 % vol.)",421.5,0.0,47.26,0.34,0.0,47.26,0.02,5.68,[["chupito", 30], ["copa", 50]],33.9,"FDC 173168","Alcoholic beverage, creme de menthe, 72 proof",1.136],
+ ["a_daiq","Daiquiri (receta)",189.9,0.06,7.09,0.06,0.1,5.7,0.01,5.1,[["cóctel", 60]],23.6,"FDC 169574","Alcoholic beverage, daiquiri, prepared-from-recipe",1.021],
+ ["a_pinac","Piña colada (receta)",184.8,0.45,24.06,2.0,0.32,23.71,1.74,6.37,[["cóctel", 133]],10.5,"FDC 168752","Alcoholic beverage, pina colada, prepared-from-recipe",1.062],
+ ["a_wsour","Whisky sour (receta)",157.3,0.06,13.18,0.06,0.0,13.14,0.01,62.71,[["cóctel", 103]],14.9,"FDC 174812","Alcoholic beverage, whiskey sour, prepared from item 14028",1.028]
+];
+USDA_BEB.forEach(([id,n,k,p,h,f,fib,sug,sat,na,u,alc,ref,desc,dens])=>{
+  ING[id]={id,n,k,c:'beb',u,liq:true,h,p,f,fib,sug,sat,salt:na==null?null:Math.round(na*2.5)/1000,alc:alc||0,
+    src:'USDA FoodData Central, SR Legacy (archivo oficial CSV 2018-04): '+desc+' · por 100 ml = por 100 g × '+dens+' g/ml'+(alc?' · alcohol '+alc+' g/100 ml':''),ref,fia:'v',estado:'líquida',d:'2026-12-17'};
+});

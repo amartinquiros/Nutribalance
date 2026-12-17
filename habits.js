@@ -21,18 +21,18 @@ const HB_LIST = {
   pes:'merl salm atunf atunn atuna sard boq gamb calam bacal dora meji pulp alma',
   car:'pech muslo tern cerdo picada jams jamc chor panc costi cone pavo salc',
   hue:'huevo',
-  lac:'leche lechs lechd yog queso nata qcre moza yogf l_yog l_nat l_que l_qpr',
+  lac:'b_kefir leche lechs lechd yog queso nata qcre moza yogf l_yog l_nat l_que l_qpr',
   cin:'panint avena bo_tor',
   cre:'pan panr harin pan_m cere cflk gran d_cep',
   ace:'aoli mant mayo',
   dul:'azuc miel merm cacao choc gall crois flan arrl hela lecon b_gal b_pas b_esc b_tar c_cho c_azu c_bar c_unt h_agu h_lac bo_cro bo_don bo_donc bo_muf bo_cook bo_bro bo_pas bo_pch bo_gal bo_gals bo_bar bo_gof bo_bcr bo_pte bo_biz bo_bizm bo_mufc',
-  bza:'cola zumo v_zum v_smo v_bat v_ene v_sab',
+  bza:'cola zumo v_zum v_smo v_bat v_ene v_sab b_zman b_zuva b_zpin b_zpom b_limon b_tonic b_ginger b_limlim b_naran b_iso b_coco b_lchoc',
   ult:'s_pat s_cra s_ext r_piz r_san r_pas r_otr zero edul',
   /* «Otros»: conocidos pero que NO se cuentan como verdura, cereal integral, etc. (patata, arroz y pasta sin especificar, panes sin garantía de integral…) */
-  otr:'pata bata patak arroz arrozk pasta pastak pan_c pan_g guis acei agua tomf caldo vino cerv cafe dest v_veg d_cem s_fse r_ens r_sop'
+  otr:'b_agua b_aguam b_cafd b_espr b_teneg b_teverd b_infu b_manz b_soja b_alm b_arroz b_ztom b_zzan b_cerv0 a_cervl a_cervf a_tinto a_blanc a_rosad a_dulce a_jerez a_vsin a_sidra a_sake a_ron a_vodka a_whis a_gin a_lcaf a_lcre a_menta a_daiq a_pinac a_wsour pata bata patak arroz arrozk pasta pastak pan_c pan_g guis acei agua tomf caldo vino cerv cafe dest v_veg d_cem s_fse r_ens r_sop'
 };
 /* Estimación de «ultraprocesado» por TIPO de producto (no por la etiqueta de cada marca). Es una estimación, y así se muestra. */
-const HB_UP = 'gall s_pat s_cra s_ext r_piz r_san r_pas r_otr cola zero v_ene v_sab edul cflk d_cep gran lecon'.split(' ');
+const HB_UP = 'b_tonic b_ginger b_limlim b_naran b_iso gall s_pat s_cra s_ext r_piz r_san r_pas r_otr cola zero v_ene v_sab edul cflk d_cep gran lecon'.split(' ');
 const HB_CLS = {}, HB_UPSET = {};
 Object.keys(HB_LIST).forEach(c=>HB_LIST[c].split(' ').forEach(id=>{ if(id) HB_CLS[id]=c; }));
 HB_UP.forEach(id=>{ HB_UPSET[id]=1; });

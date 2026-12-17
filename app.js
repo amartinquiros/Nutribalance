@@ -1092,7 +1092,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='12.2.2';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.3.0';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';
