@@ -50,7 +50,7 @@ function migrate(s){
     s.dishes=catalog().concat(s.dishes); s.v=2;
   }
   if(!s.cust) s.cust=[];
-  if(!s.prof) s.prof={}; if(!s.seg) s.seg=[]; if(!s.hyd) s.hyd={};
+  if(!s.cap) s.cap=[]; if(!s.prof) s.prof={}; if(!s.seg) s.seg=[]; if(!s.hyd) s.hyd={};
   if(!(+s.set.hc>0)) s.set.hc=10;
   if(s.v===2){
     /* v2 → v3: objetivos con historial, actividades con MET, favoritos. Los registros antiguos de natación/gimnasio
@@ -100,7 +100,7 @@ function load(){
       return migrate(s);
     }
   }catch(e){ try{ const rw=localStorage.getItem(KEY); if(rw) localStorage.setItem(KEY+'_corrupto',rw); }catch(x){} }
-  return {v:3, set:{tope:2000, pasos:6000, min:20, hc:10}, goals:[{from:TODAY0,kcal:2000,p:null,hc:null,f:null,act:null,src:'general'}], dishes:catalog(), catSeen:CATALOG.length, catV2:1, catV3:1, log:{}, body:[], cust:[], favA:[], actCust:[], hab:{m:[],a:[]}};
+  return {v:3, set:{tope:2000, pasos:6000, min:20, hc:10}, goals:[{from:TODAY0,kcal:2000,p:null,hc:null,f:null,act:null,src:'general'}], dishes:catalog(), catSeen:CATALOG.length, catV2:1, catV3:1, log:{}, body:[], cust:[], favA:[], actCust:[], hab:{m:[],a:[]}, cap:[], prof:{}, seg:[], hyd:{}};
 }
 function save(){
   try{localStorage.setItem(KEY, JSON.stringify(S));}
@@ -298,11 +298,12 @@ function vHoy(){
   <p class="note ringnote">Toca un círculo para añadir comida o ejercicio. El ejercicio no se resta de la comida: son dos objetivos distintos.</p>
   ${quick}
   ${habitosCard()}
+  ${capCard()}
   ${stepsCard()}
   <div class="cols"><div class="col">
-  <div class="card"><h2>${ic('utensils',16)} Lo que has comido hoy</h2>${foodList||'<div class="empty">Todavía no has añadido comidas hoy. Toca el círculo de comida.</div>'}</div>
+  <div class="card"><h2>${ic('utensils',16)} Lo que has comido hoy</h2>${foodList||'<div class="empty">Todavía no has añadido comidas hoy. Toca el círculo de comida.</div>'}${sgButton()}</div>
   <div class="card acard"><h2>${ic('activity',16)} Tu actividad de hoy</h2>${actList||'<div class="empty">Todavía no has apuntado ejercicio hoy.</div>'}
-    ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}</div>
+    ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}${coachBtn()}</div>
   </div><div class="col">
   ${goalsCard}
   ${details}
@@ -349,6 +350,7 @@ function vAct(){
   const pS=D.p||0, goalS=+S.set.pasos||0, pctS=goalS>0?Math.round(pS/goalS*100):0;
   return `<div class="bigacts"><button class="bigact" data-act="openAct">${ic('activity',30)}<b>Registrar ejercicio</b><small>Caminar, nadar, gimnasio…</small></button>
     <button class="bigact alt" data-act="stepsOpen">${ic('footprints',30)}<b>Añadir mis pasos</b><small>El número del móvil</small></button></div>
+  ${coachCard()}
   ${stepsCard()}
   <div class="card"><h2>${ic('activity',16)} Ejercicio de hoy</h2>${acts.map(x=>actRow(x,d)).join('')||'<div class="empty">Todavía no has apuntado ejercicio hoy.</div>'}
     <div class="mut">Total hoy: ${fmt(sum(acts.map(x=>x.min)))} min · ≈ ${fmt(sum(acts.map(x=>actOf(x).n)))} calorías${G.act>0?` · objetivo ${fmt(G.act)}`:''}</div></div>
@@ -1039,7 +1041,7 @@ function act(a,ds){
       if(kg>=20&&kg<=400) S.set.kg=kg; if(h>0) S.set.hc=h; if(ps>0) S.set.pasos=ps; if(m>0) S.set.min=m;
       const uk=$('#s_usda').value.trim(); if(uk) S.set.usdaKey=uk; else delete S.set.usdaKey;
       save(); closeSheet(); render(); toast('Ajustes guardados'); break; }
-    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof habitosAct==='function') habitosAct(a,ds); if(typeof helpAct==='function') helpAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
+    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof habitosAct==='function') habitosAct(a,ds); if(typeof helpAct==='function') helpAct(a,ds); if(typeof coachAct==='function') coachAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
   }
 }
 
@@ -1089,7 +1091,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='12.1.0';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.2.0';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';

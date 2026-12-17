@@ -53,6 +53,23 @@ const HELP_T = {
     'Toca cada apartado (alimentación, proteína, actividad…) para ver el detalle y «Ver los datos» para saber de dónde sale cada cosa.',
     'Si pone «Pocos datos», significa que hace falta apuntar más días. Lo que no apuntas no se puede contar.',
     'Es información general, no una evaluación médica.']},
+  sugerencias:{i:'sparkles', t:'¿Qué me sugieres para seguir hoy?', go:['Probar: pedir una sugerencia','sgOpen'], s:[
+    'En «Inicio», dentro de «Lo que has comido hoy», toca «¿Qué me sugieres para seguir hoy?».',
+    'La app mira lo que has apuntado hoy y esta semana, y te propone platos y alimentos sencillos para la comida que toca. No habla de calorías ni nutrientes.',
+    'Toca «Elegir» o «Añadir» en la idea que te guste. Se abre la pantalla de comida para que ajustes la cantidad y la guardes.',
+    'Si no te convence ninguna, toca «Ver otras ideas». No tienes que seguirlas: son solo ideas.']},
+  empujon:{i:'activity', t:'Necesito un empujón (ejercicios en casa)', go:['Probar: pedir un empujón','coachOpen'], s:[
+    'Toca «Necesito un empujón» en la pestaña «Actividad» (o en «Tu actividad de hoy», en Inicio).',
+    'Te propone una rutina de unos 8 minutos de fuerza y equilibrio. Necesitas una silla firme.',
+    'Elige «Más suave» o «Normal» y toca «Empezar». Verás un ejercicio por pantalla, con los pasos.',
+    'Al terminar, apunta los minutos para que cuente en tu actividad. Si no te cuadra la rutina, toca «Otra rutina distinta».',
+    'Si notas mareo, dolor o falta de aire, para.']},
+  capacidad:{i:'person-standing', t:'Pruebas caseras de capacidad', go:['Ver mis pruebas','capOpen'], s:[
+    'Son dos pruebas cortas: la silla (cuántas veces te levantas en 30 segundos) y el equilibrio (cuánto aguantas sobre una pierna).',
+    'Cada semana, en «Inicio», puede aparecer una tarjeta «Esta semana» que te propone una. Si no te va bien, toca «Ahora no».',
+    'Toca «Hacerla ahora», lee los pasos y toca «Estoy listo». La app cuenta el tiempo por ti.',
+    'Tu resultado se compara solo con el tuyo anterior. No es un examen ni un diagnóstico.',
+    'Puedes ver todas tus pruebas en «Mi capacidad» (en Actividad o en Mis hábitos).']},
   evolucion:{i:'trending-up', t:'Ver tu evolución', s:[
     'Abre la pestaña «Evolución».',
     'Arriba ves la semana comparada con la anterior. Más o menos no significa mejor o peor.',
@@ -70,9 +87,9 @@ const HELP_T = {
     'Haz una copia de vez en cuando, y siempre antes de borrar los datos del navegador.']}
 };
 const HELP_TAB = {
-  hoy:['Inicio','Aquí ves tu día de un vistazo.',['circulos','comida','actividad','pasos','habituales','deshacer','habitos']],
+  hoy:['Inicio','Aquí ves tu día de un vistazo.',['circulos','comida','sugerencias','actividad','empujon','pasos','habituales','deshacer','habitos','capacidad']],
   platos:['Comidas','Aquí están los platos y alimentos para apuntar lo que comes.',['comida','alimento','plato']],
-  act:['Actividad','Aquí apuntas el ejercicio que haces.',['actividad','pasos']],
+  act:['Actividad','Aquí apuntas el ejercicio que haces.',['actividad','empujon','capacidad','pasos']],
   sem:['Evolución','Aquí ves cómo vas con el tiempo.',['evolucion','habitos']],
   ajustes:['Ajustes','Aquí cambias tus objetivos y guardas copias.',['ajustes','copia']]
 };

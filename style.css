@@ -462,3 +462,19 @@ nav button{padding:8px 2px 6px;min-width:0}
 .hsteps{margin:10px 0 16px;padding-left:0;list-style:none;counter-reset:h}
 .hsteps li{counter-increment:h;position:relative;padding:10px 0 10px 46px;font-size:18px;line-height:1.5;border-bottom:1px solid #EEE9DB}
 .hsteps li::before{content:counter(h);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:#183D32;color:#fff;font:800 17px var(--sans);display:flex;align-items:center;justify-content:center}
+
+/* ===== v12.2: capacidad, empujón y sugerencias ===== */
+.capcard{border-left:4px solid #668575}
+.capp{font-size:18px;margin:0 0 4px}
+.capbig{font:700 72px/1.1 'Playfair Display',Georgia,serif;color:#183D32;text-align:center;margin:18px 0}
+.capbig.sm{font-size:40px;margin:10px 0}
+.capbig small{font:600 16px var(--sans);color:#4a5750}
+.capchk{display:flex;align-items:center;gap:10px;min-height:48px;font-size:17px}
+.capchk input{width:24px;height:24px}
+.capdel{min-height:48px;color:#6B3F22;background:none;border:0;text-decoration:underline;font:inherit;cursor:pointer}
+.coachmsg{font:600 20px/1.4 'Playfair Display',Georgia,serif;color:#183D32}
+.sgbtn{width:100%;margin-top:10px}
+.sgi{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EEE9DB}
+.sge{font-size:30px;flex:none;width:40px;text-align:center}
+.sgt{flex:1;min-width:0}.sgt b{display:block;font-size:17px}.sgt small{display:block;font-size:16px;color:#4a5750}
+.sgi .btn{flex:none}
