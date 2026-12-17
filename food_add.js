@@ -76,7 +76,7 @@ function foodAct(a,ds){
       const p=faPart(); if(!(p.q>0)){toast('Escribe cuánto has tomado'); break;}
       if(gramsOf(p)>3000){toast('Parece demasiado: revisa la medida'); break;}
       const ing=FA.sel;
-      recordMeal({id:uid(),slot:FA.slot||autoSlot(),name:ing.n+' · '+rr(p.q)+' '+p.u,emoji:'🍽️',mult:1,parts:[{n:ing.n,k:pk(p),c:ing.c||'resto',h:ph(p),p:pp(p),f:pf(p)}],t:Date.now()}, fmt(pk(p))+' calorías', true); break; }
+      recordMeal({id:uid(),slot:FA.slot||autoSlot(),name:ing.n+' · '+rr(p.q)+' '+p.u,emoji:'🍽️',mult:1,parts:[{i:ing.id,n:ing.n,k:pk(p),c:ing.c||'resto',h:ph(p),p:pp(p),f:pf(p)}],t:Date.now()}, fmt(pk(p))+' calorías', true); break; }
   }
 }
 document.addEventListener('input',e=>{

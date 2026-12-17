@@ -402,3 +402,49 @@ nav button{padding:8px 2px 6px;min-width:0}
 .ent .tx{flex:1 1 160px}
 .ent .x{padding:6px 4px}
 [hidden]{display:none!important}
+
+/* ===== v12: Mis hábitos saludables ===== */
+.mhcard{background:#F1EEE3;border:1px solid #E1DAC7;box-shadow:none}
+.mhh{display:flex;gap:12px;align-items:flex-start;color:var(--forest)}
+.mhh .ic{flex:none;margin-top:3px;color:#668575}
+.mhcard h2.mhT{margin:0;font:600 22px 'Playfair Display',Georgia,serif;text-transform:none;letter-spacing:0;color:var(--forest);display:block}
+.mhs{margin:4px 0 0;font-size:16px;color:#3F5E4F;line-height:1.4}
+.mhp{margin:12px 0;font-size:17px;line-height:1.45;color:var(--ink)}
+.mhcard .btn{width:100%}
+.mhT2{font:600 24px 'Playfair Display',Georgia,serif;margin:6px 0 8px;color:var(--forest)}
+.mhrel{font-size:16px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#F1EEE3;color:#3F5E4F}
+.mhrel.low{background:#F6E9DF;color:#6B3F22}
+.mhdims{margin:12px 0}
+.mhd{background:#fff;border:1px solid var(--line);border-radius:16px;margin:8px 0;padding:0 14px}
+.mhd>summary{list-style:none;min-height:56px;display:flex;align-items:center;gap:10px;font-size:17px;cursor:pointer;color:var(--forest)}
+.mhd>summary::-webkit-details-marker{display:none}
+.mhd>summary b{flex:1;font-weight:700}
+.mhd>summary .ic{color:#668575;flex:none}
+.mhst{font-size:16px;padding:3px 10px;border-radius:12px;background:#E9E3D5;color:#292D2A;white-space:nowrap}
+.mhst.g{background:#DDE7DB;color:#183D32}
+.mhst.n{background:#F1EEE3;color:#4a5750}
+.mhin{padding:4px 0 8px}
+.mhl{list-style:none;margin:0 0 8px;padding:0}
+.mhl li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #EEE9DB;font-size:16px}
+.mhl li b{text-align:right}
+.mhdet{margin:6px 0}
+.mhdet>summary{min-height:48px;display:flex;align-items:center;font:700 16px var(--sans);color:var(--forest);cursor:pointer}
+.mhr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEE9DB;font-size:16px}
+.mhref{font-size:16px;color:#4a5750;padding:6px 0 12px}
+.mhref .lnk{background:none;border:0;color:var(--forest);text-decoration:underline;font:inherit;min-height:48px;padding:0 4px}
+.mhrec,.mhgood,.mhwarn{border-left:4px solid #A8B9A5}
+.mhrec{border-left-color:#C58B68}
+.mhwarn{background:#F6E9DF;border-left-color:#C58B68}
+.mhrc{padding:8px 0;border-bottom:1px solid #EEE9DB;font-size:17px;line-height:1.45}
+.mhgood ul{margin:0;padding-left:20px;font-size:17px;line-height:1.5}
+.mhtr>summary{list-style:none;min-height:48px;display:flex;align-items:center;cursor:pointer}
+.mhtr>summary::-webkit-details-marker{display:none}
+.mhbtns{display:flex;flex-direction:column;gap:8px}
+.mhopts{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.mhhy{display:flex;align-items:center;justify-content:center;gap:24px;margin:8px 0}
+.mhhy b{font-size:32px;display:block;text-align:center}
+.mhhy small{display:block;text-align:center;font-size:16px;color:#4a5750}
+.mhhy .btn{min-width:64px;font-size:26px}
+.mhbar{margin:10px 0}
+.mhbl{display:flex;justify-content:space-between;gap:10px;font-size:16px;margin-bottom:4px}
+.mhtr>summary h2{color:#183D32}

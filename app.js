@@ -50,6 +50,7 @@ function migrate(s){
     s.dishes=catalog().concat(s.dishes); s.v=2;
   }
   if(!s.cust) s.cust=[];
+  if(!s.prof) s.prof={}; if(!s.seg) s.seg=[]; if(!s.hyd) s.hyd={};
   if(!(+s.set.hc>0)) s.set.hc=10;
   if(s.v===2){
     /* v2 → v3: objetivos con historial, actividades con MET, favoritos. Los registros antiguos de natación/gimnasio
@@ -303,6 +304,7 @@ function vHoy(){
     ${acts.length?`<div class="astat two"><div><b>${fmt(mins)}</b><small>minutos</small></div><div><b>${fmt(kn)}</b><small>calorías</small></div></div>`:''}</div>
   </div><div class="col">
   ${goalsCard}
+  ${habitosCard()}
   ${details}
   </div></div>
   <p class="note">Cifras orientativas (valores típicos redondeados, sin verificar uno a uno). NutriBalance sirve para aprender a ver lo que suma cada cosa, no para juzgar.</p>`;
@@ -582,7 +584,7 @@ function vSem(){
     <div class="cmpg"><div><small>Ingesta media (días con registro)</small><b>${media?fmt(media):'—'}<i> kcal</i></b>${trend(media,pmed,'kcal')}<em>antes: ${pmed?fmt(pmed)+' kcal':'—'}</em></div>
     <div><small>Actividad total</small><b>${fmt(sum(wm))}<i> min</i></b>${trend(sum(wm),sum(pm),'min')}<em>antes: ${sum(pm)?fmt(sum(pm))+' min':'—'}</em></div></div>
     <p class="note" style="margin:8px 0 0">Solo se comparan los datos registrados; una subida o bajada no es buena ni mala por sí misma.</p></div>`;
-  return `${cmp}${histCard()}${mejorasCard()}
+  return `${cmp}${histCard()}${habitosCard()}
   <div class="card"><h2>Peso y cintura</h2>
     <div class="row"><label>Peso (kg)<input id="bp" type="number" step="0.1" inputmode="decimal"></label><label>Cintura (cm)<input id="bc" type="number" step="0.5" inputmode="decimal"></label></div>
     <div class="row"><button class="btn" data-act="bodySave">Guardar hoy</button></div>
@@ -991,7 +993,7 @@ function act(a,ds){
     case 'slot': AD.slot=ds.v; renderAdd(); break;
     case 'confirmAdd': {
       const d0=AD.sel, d=effDish(d0,AD.o||optInit(d0)), r=Math.max(1,+d.r||1), ot=optText(d0,AD.o||optInit(d0));
-      recordMeal({id:uid(),slot:AD.slot,name:d.name+(ot?' ('+ot+')':''),emoji:d.emoji,mult:AD.mult,parts:d.parts.map(p=>({n:p.n,k:pk(p)/r,c:catOf(p),h:ph(p)/r,p:pp(p)==null?null:pp(p)/r,f:pf(p)==null?null:pf(p)/r})),t:Date.now()}, fmt(dK(d)*AD.mult)+' calorías', true); break; }
+      recordMeal({id:uid(),slot:AD.slot,name:d.name+(ot?' ('+ot+')':''),emoji:d.emoji,mult:AD.mult,parts:d.parts.map(p=>({i:p.ing||undefined,n:p.n,k:pk(p)/r,c:catOf(p),h:ph(p)/r,p:pp(p)==null?null:pp(p)/r,f:pf(p)==null?null:pf(p)/r})),t:Date.now()}, fmt(dK(d)*AD.mult)+' calorías', true); break; }
     case 'delEntry': { const D=ensureDay(ymd()); D.m=D.m.filter(e=>e.id!==ds.id); save(); render(); break; }
     case 'newDish': openEditor(null); focusSel('[data-ed=name]'); break;
     case 'editDish': openEditor(ds.id); break;
@@ -1036,7 +1038,7 @@ function act(a,ds){
       if(kg>=20&&kg<=400) S.set.kg=kg; if(h>0) S.set.hc=h; if(ps>0) S.set.pasos=ps; if(m>0) S.set.min=m;
       const uk=$('#s_usda').value.trim(); if(uk) S.set.usdaKey=uk; else delete S.set.usdaKey;
       save(); closeSheet(); render(); toast('Ajustes guardados'); break; }
-    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
+    default: if(typeof onlineAct==='function') onlineAct(a,ds); if(typeof insightsAct==='function') insightsAct(a,ds); if(typeof habitosAct==='function') habitosAct(a,ds); if(typeof foodAct==='function') foodAct(a,ds); if(typeof storeAct==='function') storeAct(a,ds);
   }
 }
 
@@ -1086,7 +1088,7 @@ $('#imp').addEventListener('change', e=>{
 
 render();
 window.addEventListener('load',()=>setTimeout(maybeIntro,900));
-const APP_VERSION='11.4.1';   /* debe coincidir con VERSION en sw.js */
+const APP_VERSION='12.0.0';   /* debe coincidir con VERSION en sw.js */
 function showUpdate(w){
   if($('#upd')) return;
   const d=document.createElement('div'); d.id='upd';
